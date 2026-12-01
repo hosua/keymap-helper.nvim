@@ -35,10 +35,13 @@ COMMANDS                                              *keymap-helper-commands*
 
 :KeymapHelper edit                                *keymap-helper-edit*
         Open the terminal UI for the keymap template in a floating terminal.
-        Needs opentui.nvim (its binary runs the UI; no bun or node_modules here). The UI marks duplicate keys (red: the later entry wins) and
-        keys that override a default such as NvChad's (yellow). When you save, a
-        notice asks you to restart Neovim; nothing is reloaded for you. Only
-        global maps count: buffer-local maps and lazy.nvim `keys` are ignored.
+        Needs opentui.nvim (its binary runs the UI; no bun or node_modules here).
+        The UI marks duplicate keys (red: the later entry wins) and keys that
+        override a default such as NvChad's (yellow). The float's bottom border
+        shows the keys of the current mode, trimmed to the window width; the
+        quit key is always kept. When you save, a notice asks you to restart
+        Neovim; nothing is reloaded for you. Only global maps count: buffer-local
+        maps and lazy.nvim `keys` are ignored.
 
 :KeymapHelper generate[!] [check]                     *keymap-helper-generate*
         Write `template.target` from the template. The old file is copied to

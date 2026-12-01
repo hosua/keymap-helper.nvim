@@ -23,7 +23,8 @@ keypress or after 6 seconds.
   [plenary.nvim](https://github.com/nvim-lua/plenary.nvim), both listed as lazy.nvim
   `dependencies`
 - Optional: [opentui.nvim](https://github.com/hosua/opentui.nvim) (private; its `opentui-nvim` binary runs the terminal UI and
-  `:KeymapHelper edit`; building it needs [bun](https://bun.sh)). The plugin itself needs no bun and no `node_modules`.
+  `:KeymapHelper edit`). Bun is needed only to build that binary (`make build`) and to develop the TUI. The plugin itself
+  needs no bun and no `node_modules`.
 - Optional: [lazy.nvim](https://github.com/folke/lazy.nvim) (names the plugin behind lazy
   `keys` maps) and [which-key.nvim](https://github.com/folke/which-key.nvim) (names
   `<leader>x` groups when `group_by = "leader_prefix"`)
@@ -37,9 +38,10 @@ command if you turn the hint off:
 {
   "hosua/keymap-helper.nvim",
   dependencies = {
-    "hosua/popup.nvim",
+    { "hosua/popup.nvim", dev = true, lazy = true },
     "nvim-lua/plenary.nvim",
-    "hosua/opentui.nvim", -- only for `:KeymapHelper edit`; builds its binary with `make build`
+    -- only for `:KeymapHelper edit`; opentui.nvim builds its binary with `make build` (needs bun)
+    { "hosua/opentui.nvim", dev = true },
   },
   cmd = { "KeymapHelper" },
   event = "VimEnter",
@@ -274,9 +276,8 @@ opentui-nvim run tui/src/index.tsx -- --root $HOME/.config/nvim [--template FILE
     [--result FILE] [--timeout SECONDS] [--truecolor true|false]
 ```
 
-Typecheck and tests (`make tui-test`) need bun and a checkout of opentui.nvim (found in
-`~/dev/hosua/nvim/submodules`, `~/dev/hosua` or `~/dev`, or `OPENTUI_DIR`); without them the target
-says why and skips.
+The UI's code imports the shared library as `opentui-nvim/*` (colours, legend, layout, settings,
+truecolor), so nothing is copied into `tui/`. For development see Development below.
 
 The UI never edits a Lua file. It reads and writes the template through
 `scripts/kh-template` and generates `lua/mappings.lua` with `scripts/kh-generate`, so the
@@ -431,7 +432,17 @@ wins over the saved choice for that run; it saves nothing unless you then change
 ### Editing from inside Neovim
 
 `:KeymapHelper edit` opens the UI in a floating terminal opened by opentui.nvim (a popup.nvim
-float with a centered title), with `--root` set to your config directory. It needs opentui.nvim and its built binary;
+float with a centered title), with `--root` set to your config directory. The float's bottom
+border is a footer with the keys of the current mode. The UI publishes them, so the footer
+changes with the mode:
+
+- Normal mode shows the main keys: `j k move`, `h l pane`, `␣ mark`, `m move to...`,
+  `u ^r undo, redo`, `w save`, `O options` and `q quit`. The rows inside the UI keep the full list.
+- Other modes (picker, input, confirm, options, preview) show their own keys the same way.
+- Keys that do not fit the float's width are dropped, lowest priority first. The quit key is
+  always kept. The footer fits again when the float is resized.
+
+It needs opentui.nvim and its built binary;
 without opentui.nvim it says so in a popup, and `:checkhealth keymap-helper` points at `:checkhealth opentui`. `q` in the UI
 (or the UI exiting) closes the float. If you saved, a notice says the template and the
 mappings file were written. Nothing is reloaded for you. Restart Neovim to load them.
@@ -442,7 +453,7 @@ mappings file were written. Nothing is reloaded for you. Restart Neovim to load 
 
 ![The terminal UI in a floating terminal over a Neovim buffer](docs/media/edit-float.png)
 
-*`:KeymapHelper edit`*
+*`:KeymapHelper edit`: the footer shows the keys of the current mode*
 
 </div>
 
@@ -690,12 +701,17 @@ make test         # headless unit tests, no dependencies, throwaway XDG tree
 make integration  # end-to-end: detection against a fake config, and import -> generate on a copy of a real mappings file
 make smoke        # real TUI in a private tmux server: hint, list, folding, mouse
 make check        # stylua --check
-make tui-test     # terminal UI: bun test (state, frames at 80x24 and 140x40, import -> save -> generate), tsc, biome
+make tui-test     # terminal UI: bun test (state, frames at 80x24 and 140x40, footer fit, import -> save -> generate), tsc, biome
 ```
 
 `make test` also runs `make tui-test`. Without bun it prints why it skipped and passes.
 `make smoke` includes `tests/smoke/tui_smoke.sh`, which drives the UI in tmux against a
 throwaway root and checks the generated file and both backups.
+
+`make tui-test` needs bun and a checkout of opentui.nvim. It looks in `~/dev/hosua/nvim/submodules`,
+`~/dev/hosua` and `~/dev`, or uses `OPENTUI_DIR` (the path to its `ts/tsconfig.plugin.json`). It links
+`tui/.opentui` to that checkout's `ts/` directory, then runs `bun install`, `bun test`, `tsc` and `biome` in `tui/`.
+If no checkout is found, the target says why and skips.
 
 ## License
 
