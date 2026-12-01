@@ -1,5 +1,6 @@
-// The key legend: [key, description] pairs, laid out in aligned columns.
-export type LegendItem = readonly [key: string, desc: string];
+// The keymap editor's own mode legends. The generic ones (PICKER, INPUT, YES_NO, OPTIONS,
+// ANY_KEY) and the column layout come from opentui-nvim/legend.
+import type { LegendItem } from "opentui-nvim/legend";
 
 export const NORMAL: LegendItem[] = [
   ["j k", "move"],
@@ -43,38 +44,11 @@ export const PREVIEW: LegendItem[] = [
   ["q", "quit"],
 ];
 
-export const PICKER: LegendItem[] = [
-  ["type", "filter"],
-  ["^n ^p", "choose"],
-  ["up down", "choose"],
-  ["enter", "select"],
-  ["esc", "cancel"],
-];
-
-export const INPUT: LegendItem[] = [
-  ["type", "text"],
-  ["enter", "accept"],
-  ["esc", "cancel"],
-];
-
-export const YES_NO: LegendItem[] = [
-  ["y", "yes"],
-  ["n esc", "no"],
-];
-
 export const QUIT: LegendItem[] = [
   ["y", "discard and quit"],
   ["w", "save first"],
   ["n esc", "stay"],
 ];
-
-export const OPTIONS: LegendItem[] = [
-  ["j k", "row"],
-  ["h l", "change value"],
-  ["esc", "close"],
-];
-
-export const ANY_KEY: LegendItem[] = [["any key", "close"]];
 
 export const MISSING: LegendItem[] = [
   ["y", "import, keep categories"],
@@ -87,33 +61,3 @@ export const MISSING_NO_SOURCE: LegendItem[] = [
   ["O", "options"],
   ["q", "quit"],
 ];
-
-/** Width of one legend cell: padded key, a space, the longest description, two spaces of air. */
-export function cellWidth(items: readonly LegendItem[]): number {
-  const keyW = Math.max(...items.map(([k]) => k.length));
-  return keyW + 1 + Math.max(...items.map(([, d]) => d.length)) + 2;
-}
-
-export interface LegendGrid {
-  cols: number;
-  rows: number;
-  cell: number;
-  /** rows[r][c] is the item shown there, or undefined for a blank cell. */
-  cells: (LegendItem | undefined)[][];
-  keyWidth: number;
-}
-
-/** Fill column by column so related keys stay together, like a vim :help list. */
-export function grid(items: readonly LegendItem[], width: number, minRows = 0): LegendGrid {
-  const cell = cellWidth(items);
-  const cols = Math.max(1, Math.min(items.length, Math.floor(width / cell)));
-  const rows = Math.max(Math.ceil(items.length / cols), minRows);
-  const cells: (LegendItem | undefined)[][] = Array.from({ length: rows }, () => Array<LegendItem | undefined>(cols).fill(undefined));
-  items.forEach((it, i) => {
-    const r = i % rows;
-    const c = Math.floor(i / rows);
-    const row = cells[r];
-    if (row && c < cols) row[c] = it;
-  });
-  return { cols, rows, cell, cells, keyWidth: Math.max(...items.map(([k]) => k.length)) };
-}

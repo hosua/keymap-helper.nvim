@@ -1,13 +1,16 @@
 // Rows of styled text for every part of the screen, built as plain data.
 // A row is a list of segments; the views turn them into <span>s, and the tests
 // read them as strings. Nothing here touches a renderer.
+
+import { scrollTop } from "opentui-nvim/layout";
+import { ANY_KEY, INPUT, type LegendItem, OPTIONS as OPTIONS_LEGEND, PICKER, YES_NO } from "opentui-nvim/legend";
+import { C, CATEGORY_COLORS, levelColor, modeColor } from "opentui-nvim/palette";
+import { blank, clip, fit, legendRows as legend, pad, type Row, type Seg, width } from "opentui-nvim/rows";
 import { type EntryConflict, labelOf, sourceName } from "./conflicts.ts";
 import { categoryOf } from "./doc.ts";
 import type { Layout } from "./layout.ts";
 import * as L from "./legend.ts";
-import { grid, type LegendItem } from "./legend.ts";
 import { OPTIONS } from "./options.ts";
-import { C, CATEGORY_COLORS, levelColor, modeColor } from "./palette.ts";
 import { changeCount } from "./plan.ts";
 import {
   callsOf,
@@ -27,78 +30,14 @@ import {
 } from "./state.ts";
 import { type Category, type Entry, UNCATEGORIZED } from "./types.ts";
 
-export interface Seg {
-  t: string;
-  fg?: string;
-  bg?: string;
-  bold?: boolean;
-  italic?: boolean;
-  underline?: boolean;
-}
-export type Row = Seg[];
-
-const width = (s: string) => Bun.stringWidth(s);
-
-export const rowText = (r: Row): string => r.map((s) => s.t).join("");
-
-/** Cut text to `w` columns, ending in an ellipsis when something was dropped. */
-export function clip(text: string, w: number): string {
-  if (w <= 0) return "";
-  if (width(text) <= w) return text;
-  let out = "";
-  for (const ch of text) {
-    if (width(out + ch) > w - 1) break;
-    out += ch;
-  }
-  return `${out}…`;
-}
-
-/** Fit a row to exactly `w` columns: clip, then pad with `bg`. */
-export function fit(row: Row, w: number, bg?: string): Row {
-  const out: Row = [];
-  let used = 0;
-  for (const seg of row) {
-    const room = w - used;
-    if (room <= 0) break;
-    const text = width(seg.t) > room ? clip(seg.t, room) : seg.t;
-    out.push({ ...seg, t: text });
-    used += width(text);
-  }
-  if (used < w) out.push({ t: " ".repeat(w - used), bg });
-  return out;
-}
-
 const plural = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
-const pad = (s: string, w: number) => s + " ".repeat(Math.max(0, w - width(s)));
 
 export function categoryColor(s: State, id: string): string {
   const slot = s.ui.colors[id] ?? hashSlot(id);
   return CATEGORY_COLORS[slot % CATEGORY_COLORS.length] as string;
 }
 
-const blank = (w: number, bg?: string): Row => [{ t: " ".repeat(w), bg }];
-
 // ---- panes ---------------------------------------------------------------
-
-export function paneHeader(title: string, right: string, w: number, active: boolean, bg: string): Row {
-  const left = ` ${title}`;
-  const gap = Math.max(1, w - width(left) - width(right) - 1);
-  return fit(
-    [
-      { t: left, fg: active ? C.text : C.grey, bold: true, bg: C.bar },
-      { t: " ".repeat(gap), bg: C.bar },
-      { t: `${right} `, fg: C.dim, bg: C.bar },
-    ],
-    w,
-    C.bar,
-  ).map((seg) => ({ ...seg, bg: seg.bg ?? bg }));
-}
-
-/** First index to draw so the cursor stays on screen, roughly centered. */
-export function scrollTop(cursor: number, total: number, rows: number): number {
-  if (total <= rows) return 0;
-  return Math.max(0, Math.min(cursor - Math.floor(rows / 2), total - rows));
-}
 
 export function categoryRows(s: State, l: Layout): Row[] {
   const doc = docOf(s);
@@ -441,30 +380,17 @@ export function messageRow(s: State, w: number): Row {
 
 export function legendItems(s: State): LegendItem[] {
   const o = s.ui.overlay;
-  if (o?.kind === "picker") return L.PICKER;
-  if (o?.kind === "input") return L.INPUT;
-  if (o?.kind === "result") return L.ANY_KEY;
-  if (o?.kind === "options") return L.OPTIONS;
-  if (o?.kind === "confirm") return o.purpose === "quit" ? L.QUIT : L.YES_NO;
+  if (o?.kind === "picker") return PICKER;
+  if (o?.kind === "input") return INPUT;
+  if (o?.kind === "result") return ANY_KEY;
+  if (o?.kind === "options") return OPTIONS_LEGEND;
+  if (o?.kind === "confirm") return o.purpose === "quit" ? L.QUIT : YES_NO;
   if (s.screen === "missing") return s.sourceExists ? L.MISSING : L.MISSING_NO_SOURCE;
   return s.preview ? L.PREVIEW : L.NORMAL;
 }
 
 export function legendRows(s: State, w: number, minRows: number): Row[] {
-  const g = grid(legendItems(s), w, minRows);
-  return g.cells.map((cells) => {
-    const row: Row = [];
-    for (const c of cells) {
-      if (!c) {
-        row.push({ t: " ".repeat(g.cell), bg: C.page });
-        continue;
-      }
-      const [k, d] = c;
-      row.push({ t: ` ${pad(k, g.keyWidth)} `, fg: C.key, bold: true, bg: C.page });
-      row.push({ t: pad(d, g.cell - g.keyWidth - 2), fg: C.grey, bg: C.page });
-    }
-    return fit(row, w, C.page);
-  });
+  return legend(legendItems(s), w, minRows);
 }
 
 // ---- overlays ------------------------------------------------------------

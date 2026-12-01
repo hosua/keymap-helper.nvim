@@ -2,6 +2,9 @@
 // state and the side effects to run (save, preview, import, quit). The views
 // only draw the state; the bridge runs the effects and reports back as events.
 
+import { rank } from "opentui-nvim/fuzzy";
+import * as H from "opentui-nvim/history";
+import { cycle } from "opentui-nvim/options";
 import { type Conflicts, conflictsOf, labelOf } from "./conflicts.ts";
 import {
   addCategory,
@@ -17,10 +20,8 @@ import {
   renameCategory,
   reorderEntries,
 } from "./doc.ts";
-import { rank } from "./fuzzy.ts";
-import * as H from "./history.ts";
 import { layout, type Size } from "./layout.ts";
-import { cycle, OPTIONS, type Settings } from "./options.ts";
+import { OPTIONS, type Settings } from "./options.ts";
 import { changeCount, describe, summarize, toPlan } from "./plan.ts";
 import {
   type Doc,
@@ -84,7 +85,7 @@ export interface State {
   calls: Readonly<Record<string, string>>;
   /** The document as loaded; the summary and the dirty flag compare against it. */
   base: Doc;
-  h: H.History;
+  h: H.History<Doc>;
   preview: { doc: Doc; calls: Readonly<Record<string, string>> } | null;
   analysis: Analysis;
   ui: UI;

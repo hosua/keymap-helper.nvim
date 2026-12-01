@@ -4,3 +4,4 @@ doc/tags
 .tests/
 
 tui/node_modules/
+tui/.opentui

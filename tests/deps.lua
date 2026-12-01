@@ -16,6 +16,14 @@ local DEPS = {
     probe = "/lua/plenary/path.lua",
     url = "https://github.com/nvim-lua/plenary.nvim",
   },
+  -- Private and only needed by :KeymapHelper edit. Never cloned: specs that need it skip
+  -- (`pcall(require, "opentui")` in the spec) when no checkout is found.
+  {
+    name = "opentui.nvim",
+    env = "OPENTUI_DIR",
+    probe = "/lua/opentui/init.lua",
+    optional = true,
+  },
 }
 
 --- @param root string repo root
@@ -26,6 +34,8 @@ function M.setup(root)
       vim.fn.stdpath "data" .. "/lazy/" .. dep.name,
       vim.fn.expand("~/dev/hosua/nvim/" .. dep.name),
       vim.fn.expand("~/dev/hosua/nvim/submodules/" .. dep.name),
+      vim.fn.expand("~/dev/hosua/" .. dep.name),
+      vim.fn.expand("~/dev/" .. dep.name),
       root .. "/.tests/" .. dep.name,
     }
     if vim.env[dep.env] and vim.env[dep.env] ~= "" then
@@ -38,12 +48,16 @@ function M.setup(root)
         break
       end
     end
+    if not path and dep.optional then
+      goto continue
+    end
     if not path then
       path = root .. "/.tests/" .. dep.name
       vim.fn.system { "git", "clone", "--depth=1", dep.url, path }
     end
     vim.opt.runtimepath:append(path)
     found[dep.name] = path
+    ::continue::
   end
   return found
 end

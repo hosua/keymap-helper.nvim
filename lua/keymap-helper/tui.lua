@@ -1,8 +1,10 @@
 --- `:KeymapHelper edit`: the terminal UI (tui/) in a floating terminal.
 ---
---- The live nvim hands the UI an analysis snapshot through a temp file
---- (template/live.lua), so the UI does not start a scratch nvim. When the
---- snapshot cannot be built the UI falls back to `kh-template analyze`.
+--- The UI is an app for the shared opentui.nvim binary (`opentui-nvim run <entry> -- args`),
+--- so there is no bun and no node_modules at run time. The window (centered title, popup.nvim
+--- float) comes from `require("opentui").open`. The live nvim hands the UI an analysis
+--- snapshot through a temp file (template/live.lua), so the UI does not start a scratch
+--- nvim. When the snapshot cannot be built the UI falls back to `kh-template analyze`.
 local M = {}
 
 --- @return string
@@ -10,21 +12,21 @@ function M.plugin_root()
   return vim.fn.fnamemodify(debug.getinfo(1, "S").source:sub(2), ":p:h:h:h")
 end
 
---- The command line that starts the UI. Pure.
---- @param o { bun: string, plugin_root: string, root: string, template: string|nil, analysis: string|nil, result: string|nil }
+--- The arguments for the opentui binary that start the UI. Pure.
+--- @param o { plugin_root: string, root: string, template: string|nil, analysis: string|nil, result: string|nil }
 --- @return string[]
 function M.argv(o)
-  local cmd = { o.bun, "run", o.plugin_root .. "/tui/src/index.tsx", "--root=" .. o.root }
+  local app = { "--root=" .. o.root }
   if o.template then
-    cmd[#cmd + 1] = "--template=" .. o.template
+    app[#app + 1] = "--template=" .. o.template
   end
   if o.analysis then
-    cmd[#cmd + 1] = "--analysis=" .. o.analysis
+    app[#app + 1] = "--analysis=" .. o.analysis
   end
   if o.result then
-    cmd[#cmd + 1] = "--result=" .. o.result
+    app[#app + 1] = "--result=" .. o.result
   end
-  return cmd
+  return require("opentui").argv("run", { _ = { o.plugin_root .. "/tui/src/index.tsx" }, ["--"] = app })
 end
 
 local function say(title, lines, danger)
@@ -40,24 +42,18 @@ local function say(title, lines, danger)
   }
 end
 
---- @param opts { bun: string|nil, root: string|nil }|nil
+--- @param opts { root: string|nil }|nil
 function M.edit(opts)
   opts = opts or {}
-  local bun = opts.bun or vim.fn.exepath "bun"
-  if bun == "" then
+  local has_opentui = pcall(require, "opentui")
+  if not has_opentui then
     return say("keymap-helper", {
-      "bun is not on your PATH.",
-      "The editor is a terminal app that runs on bun.",
-      "Install it from https://bun.sh, then run :KeymapHelper edit again.",
+      "opentui.nvim is not installed.",
+      "The editor runs on its binary. Add `hosua/opentui.nvim` to the plugin's dependencies,",
+      "then run :KeymapHelper edit again.",
     }, true)
   end
   local plugin_root = M.plugin_root()
-  if vim.fn.isdirectory(plugin_root .. "/tui/node_modules") == 0 then
-    return say("keymap-helper", {
-      "The editor's dependencies are not installed.",
-      "Run once:  cd " .. plugin_root .. "/tui && bun install",
-    }, true)
-  end
   local cfg = require("keymap-helper.config").get()
   local root = (opts.root or vim.fn.stdpath "config"):gsub("/+$", "")
   local tmp = vim.fn.tempname()
@@ -69,16 +65,16 @@ function M.edit(opts)
     vim.fn.writefile({ vim.json.encode(snap) }, analysis)
   end
   local result = tmp .. "/result.json"
-  local cmd = M.argv {
-    bun = bun,
+  local args = M.argv {
     plugin_root = plugin_root,
     root = root,
     template = cfg.template.path,
     analysis = analysis,
     result = result,
   }
-  require("keymap-helper.ui.terminal").open {
-    cmd = cmd,
+  -- The keys change with the mode (move, mark, pick, confirm...), so the UI draws its own
+  -- legend; the border carries only the centered title.
+  require("opentui").open(args, {
     title = "keymap-helper edit",
     on_exit = function(code)
       local saved = false
@@ -91,8 +87,9 @@ function M.edit(opts)
       end
       vim.fn.delete(tmp, "rf")
       if code ~= 0 then
-        vim.notify(("keymap-helper: the editor exited with code %d"):format(code), vim.log.levels.ERROR)
-      elseif saved then
+        return
+      end
+      if saved then
         vim.notify(
           "keymap-helper: the template and the mappings file were saved. Restart nvim to load them "
             .. "(:source lua/mappings.lua re-applies maps but keeps ones you deleted).",
@@ -100,7 +97,7 @@ function M.edit(opts)
         )
       end
     end,
-  }
+  })
 end
 
 return M
