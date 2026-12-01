@@ -10,11 +10,24 @@ test:
 	@$(XDG_TMP) nvim --headless -u NONE -l tests/run.lua spec; rc=$$?; rm -rf $$tmp; exit $$rc
 	@$(MAKE) --no-print-directory tui-test
 
-# The terminal UI (tui/): bun test, TypeScript and biome. It is part of `make test`, so
-# gates.sh runs it. Without bun it prints why it skipped and passes.
+# The terminal UI (tui/) is an app for the opentui.nvim binary; its typecheck and tests resolve
+# `opentui-nvim` to that checkout's TypeScript library. Found the way lazy.nvim's dev resolver
+# finds plugins. Not found: say so and skip, so `make test` still passes on a box without it.
+OPENTUI_DIR ?= $(firstword $(wildcard $(HOME)/dev/hosua/nvim/submodules/opentui.nvim/ts/tsconfig.plugin.json \
+  $(HOME)/dev/hosua/opentui.nvim/ts/tsconfig.plugin.json $(HOME)/dev/opentui.nvim/ts/tsconfig.plugin.json))
+TUI_DIR := tui
+
+# tui/.opentui -> <opentui.nvim>/ts (git-ignored), which tui/tsconfig.json extends.
+tui/.opentui:
+	@ln -sfn "$(dir $(OPENTUI_DIR))" tui/.opentui
+
+ifeq ($(strip $(OPENTUI_DIR)),)
 tui-test:
-	@if ! command -v bun >/dev/null 2>&1; then echo "tui-test: bun is not installed, skipping the terminal UI tests (https://bun.sh)"; exit 0; fi; \
-	cd tui && bun install --frozen-lockfile >/dev/null && bun test && bunx tsc --noEmit && bunx biome check . && echo "tui-test: ok"
+	@echo "tui-test: opentui.nvim not found (looked in ~/dev/hosua/nvim/submodules, ~/dev/hosua, ~/dev; set OPENTUI_DIR=<checkout>/ts/tsconfig.plugin.json), skipping the terminal UI tests"
+else
+include $(dir $(OPENTUI_DIR))../scripts/tui-test.mk
+tui-test: tui/.opentui
+endif
 
 integration:
 	@$(XDG_TMP) nvim --headless -u NONE -l tests/run.lua integration; rc=$$?; rm -rf $$tmp; exit $$rc

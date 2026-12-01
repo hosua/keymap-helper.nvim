@@ -1,58 +1,19 @@
 // Draws the state. Every row of text comes from rows.ts; this file only places
 // rows inside OpenTUI boxes and turns key and mouse events into state events.
 import { useKeyboard, useTerminalDimensions } from "@opentui/react";
+import { keyName } from "opentui-nvim/keys";
+import { scrollTop } from "opentui-nvim/layout";
+import { publishLegend } from "opentui-nvim/legend";
+import { C } from "opentui-nvim/palette";
+import { paint } from "opentui-nvim/truecolor";
+import { Line, PaneHeader, Popup, Rows, TooSmall } from "opentui-nvim/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Bridge } from "./bridge.ts";
-import { keyName } from "./keys.ts";
 import { layout, MIN_H, MIN_W } from "./layout.ts";
 import type { Settings } from "./options.ts";
-import { C } from "./palette.ts";
-import {
-  categoryRows,
-  detailRows,
-  entryRows,
-  legendRows,
-  messageRow,
-  missingRows,
-  paneHeader,
-  popup,
-  type Row,
-  scrollTop,
-  topBar,
-} from "./rows.ts";
+import { categoryRows, detailRows, entryRows, footerLegend, legendRows, messageRow, missingRows, popup, topBar } from "./rows.ts";
 import { categoryAt, docOf, type Effect, type Event, entriesIn, init, type State, update } from "./state.ts";
-import { paint } from "./truecolor.ts";
 import type { Loaded, Missing, Snapshot } from "./types.ts";
-
-function Line({ row, tc }: { row: Row; tc: boolean }) {
-  return (
-    <text height={1} wrapMode="none">
-      {row.map((g, i) => {
-        let node = (
-          <span key={i} fg={paint(g.fg ?? C.text, tc)} bg={paint(g.bg, tc)}>
-            {g.t}
-          </span>
-        );
-        if (g.underline) node = <u key={i}>{node}</u>;
-        if (g.italic) node = <i key={i}>{node}</i>;
-        if (g.bold) node = <b key={i}>{node}</b>;
-        return node;
-      })}
-    </text>
-  );
-}
-
-function Rows({ rows, tc, onClickRow }: { rows: Row[]; tc: boolean; onClickRow?: (i: number) => void }) {
-  return (
-    <>
-      {rows.map((r, i) => (
-        <box key={i} height={1} flexShrink={0} onMouseDown={onClickRow ? () => onClickRow(i) : undefined}>
-          <Line row={r} tc={tc} />
-        </box>
-      ))}
-    </>
-  );
-}
 
 /** Run one side effect and report its outcome back to the state as an event. */
 async function runEffect(fx: Effect, bridge: Bridge, send: (ev: Event) => void, onQuit: () => void, onSettings?: (s: Settings) => void) {
@@ -119,6 +80,15 @@ export function App({ initial, bridge, onQuit, snapshot, settings, onSettings }:
     send(snapshot ? { type: "analyzed", snapshot } : { type: "analysis-start" });
   }, [snapshot, send]);
 
+  // The lib's usePublishLegend hook would run on the lib checkout's own copy of React under
+  // `bun test` (two copies, no dispatcher), so the effect lives here; the binary has one React.
+  const footer = footerLegend(state, width);
+  const footerKey = JSON.stringify(footer);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `footerKey` is the content of `footer`
+  useEffect(() => {
+    publishLegend(footer);
+  }, [footerKey]);
+
   const analysing = state.analysis.status === "running";
   useEffect(() => {
     if (!analysing) return;
@@ -129,13 +99,7 @@ export function App({ initial, bridge, onQuit, snapshot, settings, onSettings }:
   const size = { w: width, h: height };
   const tc = state.settings.truecolor;
   const px = (c: string) => paint(c, tc);
-  if (width < MIN_W || height < MIN_H) {
-    return (
-      <box width={width} height={height} backgroundColor={px(C.page)}>
-        <text fg={px(C.warn)}>{`terminal too small: ${width}x${height}, need ${MIN_W}x${MIN_H}`}</text>
-      </box>
-    );
-  }
+  if (width < MIN_W || height < MIN_H) return <TooSmall size={size} min={{ w: MIN_W, h: MIN_H }} tc={tc} />;
   const l = layout(size);
   const pop = popup(state, size);
   const top = <Line tc={tc} row={topBar(state, width)} />;
@@ -145,23 +109,7 @@ export function App({ initial, bridge, onQuit, snapshot, settings, onSettings }:
       <Rows tc={tc} rows={legendRows(state, width, l.legendRows)} />
     </>
   );
-  const popupBox = pop && (
-    <box
-      position="absolute"
-      left={Math.floor((width - pop.width) / 2)}
-      top={Math.max(1, Math.floor((height - pop.rows.length - 2) / 3))}
-      width={pop.width}
-      height={pop.rows.length + 2}
-      border
-      borderStyle="rounded"
-      borderColor={px(pop.color)}
-      title={pop.title}
-      titleColor={px(pop.color)}
-      backgroundColor={px(C.bar)}
-    >
-      <Rows tc={tc} rows={pop.rows} />
-    </box>
-  );
+  const popupBox = pop && <Popup rows={pop.rows} width={pop.width} term={size} title={pop.title} color={pop.color} tc={tc} />;
 
   if (state.screen === "missing") {
     return (
@@ -184,24 +132,29 @@ export function App({ initial, bridge, onQuit, snapshot, settings, onSettings }:
       {top}
       <box flexDirection="row" height={l.paneH} flexShrink={0}>
         <box flexDirection="column" width={l.leftW} height={l.paneH} flexShrink={0} backgroundColor={px(C.left)} onMouseScroll={wheel}>
-          <Line tc={tc} row={paneHeader("Categories", String(doc.categories.length), l.leftW, state.ui.focus === "cats", C.left)} />
+          <PaneHeader
+            title="Categories"
+            right={String(doc.categories.length)}
+            width={l.leftW}
+            active={state.ui.focus === "cats"}
+            bg={C.left}
+            tc={tc}
+          />
           <Rows tc={tc} rows={categoryRows(state, l)} onClickRow={(i) => send({ type: "select", pane: "cats", index: catTop + i })} />
         </box>
         <box flexDirection="column" width={l.midW} height={l.paneH} flexShrink={0} backgroundColor={px(C.mid)} onMouseScroll={wheel}>
-          <Line
+          <PaneHeader
+            title={cat?.title ?? ""}
+            right={`${list.length ? state.ui.entIdx + 1 : 0}/${list.length}`}
+            width={l.midW}
+            active={state.ui.focus === "entries"}
+            bg={C.mid}
             tc={tc}
-            row={paneHeader(
-              cat?.title ?? "",
-              `${list.length ? state.ui.entIdx + 1 : 0}/${list.length}`,
-              l.midW,
-              state.ui.focus === "entries",
-              C.mid,
-            )}
           />
           <Rows tc={tc} rows={entryRows(state, l)} onClickRow={(i) => send({ type: "select", pane: "entries", index: entTop + i })} />
         </box>
         <box flexDirection="column" width={l.rightW} height={l.paneH} flexShrink={0} backgroundColor={px(C.right)}>
-          <Line tc={tc} row={paneHeader("Details", "", l.rightW, false, C.right)} />
+          <PaneHeader title="Details" width={l.rightW} active={false} bg={C.right} tc={tc} />
           <Rows tc={tc} rows={detailRows(state, l)} />
         </box>
       </box>

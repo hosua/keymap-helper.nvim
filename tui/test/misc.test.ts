@@ -1,9 +1,8 @@
 import { describe, expect, test } from "bun:test";
+import { grid } from "opentui-nvim/legend";
 import { help, parseArgs } from "../src/args.ts";
 import { addCategory, deleteCategory, moveCategory, moveEntries, renameCategory } from "../src/doc.ts";
-import { rank, score } from "../src/fuzzy.ts";
-import { keyName } from "../src/keys.ts";
-import { grid, NORMAL } from "../src/legend.ts";
+import { NORMAL } from "../src/legend.ts";
 import { describe as describeChanges, summarize, toPlan } from "../src/plan.ts";
 import { doc, map } from "./helpers.ts";
 
@@ -46,17 +45,6 @@ describe("plan", () => {
   });
 });
 
-describe("fuzzy", () => {
-  test("matches subsequences, case-insensitively, and rejects the rest", () => {
-    expect(score("lsp", "LSP / diagnostics")).not.toBeNull();
-    expect(score("gdl", "Git / goto")).toBeNull();
-    expect(score("", "x")).toBe(0);
-  });
-  test("ranks consecutive and word-start matches first", () => {
-    expect(rank("git", ["Digits and things", "Git / goto", "Toggles"], (x) => x)[0]).toBe("Git / goto");
-  });
-});
-
 describe("args", () => {
   test("reads --flag value and --flag=value", () => {
     expect(parseArgs(["--root", "/r", "--template=t.json"])).toEqual({ kind: "run", args: { root: "/r", template: "t.json" } });
@@ -68,27 +56,10 @@ describe("args", () => {
   });
   test("help follows the USAGE / OPTIONS / EXAMPLES layout", () => {
     const h = help(false);
-    expect(h.startsWith("USAGE\n  $ keymap-helper-tui")).toBe(true);
+    expect(h.startsWith("USAGE\n  $ opentui-nvim run tui/src/index.tsx")).toBe(true);
     expect(h).toContain("\nOPTIONS\n");
     expect(h).toContain("\nEXAMPLES\n");
     expect(h).not.toContain("\x1b");
-  });
-});
-
-describe("keys", () => {
-  test("names printable keys by their character", () => {
-    expect(keyName({ name: "j", sequence: "j" })).toBe("j");
-    expect(keyName({ name: "j", sequence: "J", shift: true })).toBe("J");
-    expect(keyName({ name: ",", sequence: "<", shift: true })).toBe("<");
-    expect(keyName({ name: "/", sequence: "/" })).toBe("/");
-  });
-  test("names special and control keys", () => {
-    expect(keyName({ name: "return", sequence: "\r" })).toBe("return");
-    expect(keyName({ name: "escape", sequence: "\x1b" })).toBe("escape");
-    expect(keyName({ name: "space", sequence: " " })).toBe("space");
-    expect(keyName({ name: "r", sequence: "\x12", ctrl: true })).toBe("C-r");
-    expect(keyName({ name: "tab", sequence: "\t", shift: true })).toBe("S-tab");
-    expect(keyName({ name: "x", sequence: "x", meta: true })).toBeNull();
   });
 });
 

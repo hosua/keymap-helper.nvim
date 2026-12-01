@@ -17,6 +17,15 @@ function M.check()
       { "add `hosua/popup.nvim` (and `nvim-lua/plenary.nvim`) to the plugin's dependencies" }
     )
   end
+  if pcall(require, "opentui") then
+    h.ok "opentui.nvim found (runs :KeymapHelper edit)"
+    -- The binary, popup.nvim version, bun and the bundled modules are opentui's own checks.
+    h.info "run :checkhealth opentui for the binary and its modules"
+  else
+    h.error("opentui.nvim is missing", {
+      "add `hosua/opentui.nvim` to the plugin's dependencies; :KeymapHelper edit needs it",
+    })
+  end
   -- Which copy is loaded matters when a dev checkout and a lazy clone coexist.
   local src = debug.getinfo(require("keymap-helper").setup, "S").source:gsub("^@", "")
   h.info("loaded from " .. vim.fn.fnamemodify(src, ":~"))

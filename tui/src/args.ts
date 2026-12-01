@@ -50,9 +50,8 @@ export function help(color: boolean): string {
   const b = (t: string) => (color ? `\x1b[1m${t}\x1b[0m` : t);
   return `${[
     b("USAGE"),
-    "  $ keymap-helper-tui [--root=DIR] [--template=FILE] [--target=FILE] [--analysis=FILE]",
-    "                    [--result=FILE] [--timeout=SECONDS] [--truecolor=true|false]",
-    "  $ bun run tui/src/index.tsx --root DIR",
+    "  $ opentui-nvim run tui/src/index.tsx -- [--root=DIR] [--template=FILE] [--target=FILE] [--analysis=FILE]",
+    "      [--result=FILE] [--timeout=SECONDS] [--truecolor=true|false]",
     "",
     "sort the keymaps of a keymap-helper template into categories",
     "",
@@ -67,8 +66,8 @@ export function help(color: boolean): string {
     "  -h, --help        show this help",
     "",
     b("EXAMPLES"),
-    "  $ keymap-helper-tui --root=$HOME/.config/nvim",
-    "  $ keymap-helper-tui --root=/tmp/try --template=lua/maps.json",
-    "  $ keymap-helper-tui --truecolor=false",
+    "  $ opentui-nvim run tui/src/index.tsx -- --root=$HOME/.config/nvim",
+    "  $ opentui-nvim run tui/src/index.tsx -- --root=/tmp/try --template=lua/maps.json",
+    "  $ opentui-nvim run tui/src/index.tsx -- --truecolor=false",
   ].join("\n")}\n`;
 }

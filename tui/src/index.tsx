@@ -1,13 +1,16 @@
-// Entry point: bun run tui/src/index.tsx --root DIR [--template FILE]
+// Entry point: opentui-nvim run tui/src/index.tsx -- --root=DIR [--template=FILE]
 
 import { writeFileSync } from "node:fs";
 import { createCliRenderer } from "@opentui/core";
 import { createRoot } from "@opentui/react";
+import { loadSettings, saveSettings } from "opentui-nvim/settings";
+import { detectTruecolor, resolveTruecolor } from "opentui-nvim/truecolor";
 import { help, parseArgs } from "./args.ts";
 import { createBridge, readSnapshot } from "./bridge.ts";
-import { loadSettings, saveSettings } from "./settings.ts";
-import { detectTruecolor, resolveTruecolor } from "./truecolor.ts";
 import { App } from "./ui.tsx";
+
+/** Names the settings file: `$XDG_STATE_HOME/<NVIM_APPNAME>/keymap-helper/tui.json`. */
+const APP = "keymap-helper";
 
 async function main(argv: string[]): Promise<number> {
   const parsed = parseArgs(argv);
@@ -16,7 +19,7 @@ async function main(argv: string[]): Promise<number> {
     return 0;
   }
   if (parsed.kind === "error") {
-    process.stderr.write(`keymap-helper-tui: ${parsed.message}\ntry \`keymap-helper-tui --help\`\n`);
+    process.stderr.write(`keymap-helper-tui: ${parsed.message}\ntry \`opentui-nvim run tui/src/index.tsx -- --help\`\n`);
     return 2;
   }
   if (!process.stdout.isTTY) {
@@ -25,7 +28,7 @@ async function main(argv: string[]): Promise<number> {
   }
   const { analysis, result, timeout, truecolor, ...rest } = parsed.args;
   const settings = {
-    truecolor: resolveTruecolor({ flag: truecolor, saved: loadSettings().truecolor, detected: detectTruecolor(process.env) }),
+    truecolor: resolveTruecolor({ flag: truecolor, saved: loadSettings(APP).truecolor, detected: detectTruecolor(process.env) }),
   };
   const inner = createBridge({ ...rest, timeout: timeout ? Number(timeout) : undefined });
   let saved = false;
@@ -63,7 +66,7 @@ async function main(argv: string[]): Promise<number> {
       bridge={bridge}
       snapshot={snapshot}
       settings={settings}
-      onSettings={(s) => saveSettings({ truecolor: s.truecolor })}
+      onSettings={(s) => saveSettings(APP, { truecolor: s.truecolor })}
       onQuit={() => renderer.destroy()}
     />,
   );

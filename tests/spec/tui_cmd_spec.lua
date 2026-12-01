@@ -2,19 +2,22 @@ local tui = require "keymap-helper.tui"
 local commands = require "keymap-helper.commands"
 
 describe("edit command", function()
-  it("builds the bun command line from the paths it is given", function()
+  it("builds the opentui-nvim run line from the paths it is given", function()
+    if not pcall(require, "opentui") then
+      print "    skipped: opentui.nvim is not on the runtimepath (set OPENTUI_DIR)"
+      return
+    end
     eq(
       {
-        "/usr/bin/bun",
         "run",
         "/p/tui/src/index.tsx",
+        "--",
         "--root=/c",
         "--template=t.json",
         "--analysis=/tmp/a",
         "--result=/tmp/r",
       },
       tui.argv {
-        bun = "/usr/bin/bun",
         plugin_root = "/p",
         root = "/c",
         template = "t.json",
@@ -22,7 +25,7 @@ describe("edit command", function()
         result = "/tmp/r",
       }
     )
-    eq({ "bun", "run", "/p/tui/src/index.tsx", "--root=/c" }, tui.argv { bun = "bun", plugin_root = "/p", root = "/c" })
+    eq({ "run", "/p/tui/src/index.tsx", "--", "--root=/c" }, tui.argv { plugin_root = "/p", root = "/c" })
   end)
 
   it("is a subcommand and completes", function()

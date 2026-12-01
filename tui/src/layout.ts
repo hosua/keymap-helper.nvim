@@ -1,9 +1,8 @@
-import { grid, NORMAL } from "./legend.ts";
+import { clamp, type Size } from "opentui-nvim/layout";
+import { grid } from "opentui-nvim/legend";
+import { NORMAL } from "./legend.ts";
 
-export interface Size {
-  w: number;
-  h: number;
-}
+export type { Size };
 
 export interface Layout {
   leftW: number;
@@ -20,8 +19,6 @@ export interface Layout {
 
 export const MIN_W = 60;
 export const MIN_H = 14;
-
-const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 
 export function layout(size: Size): Layout {
   const legendRows = grid(NORMAL, size.w).rows;

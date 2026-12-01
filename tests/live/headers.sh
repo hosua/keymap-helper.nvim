@@ -4,6 +4,7 @@
 set -u
 P=$(cd "$(dirname "$0")/../.." && pwd)
 source "$P/tests/smoke/lib.sh"
+source "$P/tests/opentui_lib.sh"
 tmp=$(mktemp -d)
 cfg="$tmp/cfg"
 mkdir -p "$cfg/lua"
@@ -13,7 +14,7 @@ trap 'smoke_stop; smoke_rmdir "$tmp"' EXIT
 fail=0
 chk() { "$@" || fail=1; }
 # y keeps the headers as categories (d drops them, everything Uncategorized).
-smoke_start 140 40 "${env_xdg[@]}" bun "$P/tui/src/index.tsx" --root "$cfg"
+smoke_start 140 40 "${env_xdg[@]}" "$OPENTUI_BIN" run "$P/tui/src/index.tsx" -- --root "$cfg"
 sleep 2
 chk smoke_expect 'There is no keymap template yet'
 smoke_keys y

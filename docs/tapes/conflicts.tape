@@ -1,6 +1,5 @@
 # tui-conflicts.png and tui-duplicate.png.
 # Regenerate: bash docs/tapes/capture_conflicts.sh
-Require bun
 Require nvim
 Set Shell "bash"
 Set FontSize 14
@@ -15,7 +14,7 @@ Output "/tmp/kmh-conf/unused.gif"
 Hide
 Type 'cd $KMH_DEMO && export PS1="$ " && clear'
 Enter
-Type 'bun $KMH_REPO/tui/src/index.tsx --root $KMH_DEMO/xdg/config/nvim'
+Type '$OPENTUI_BIN run $KMH_REPO/tui/src/index.tsx -- --root $KMH_DEMO/xdg/config/nvim'
 Enter
 Sleep 5s
 Show
