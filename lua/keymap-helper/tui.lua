@@ -72,8 +72,8 @@ function M.edit(opts)
     analysis = analysis,
     result = result,
   }
-  -- The keys change with the mode (move, mark, pick, confirm...), so the UI draws its own
-  -- legend; the border carries only the centered title.
+  -- The keys change with the mode (move, mark, pick, confirm...), so the UI publishes the
+  -- current mode's keys through $OPENTUI_NVIM_LEGEND and opentui redraws the footer.
   require("opentui").open(args, {
     title = "keymap-helper edit",
     on_exit = function(code)

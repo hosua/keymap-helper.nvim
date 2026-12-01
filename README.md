@@ -38,10 +38,10 @@ command if you turn the hint off:
 {
   "hosua/keymap-helper.nvim",
   dependencies = {
-    { "hosua/popup.nvim", dev = true, lazy = true },
+    "hosua/popup.nvim",
     "nvim-lua/plenary.nvim",
     -- only for `:KeymapHelper edit`; opentui.nvim builds its binary with `make build` (needs bun)
-    { "hosua/opentui.nvim", dev = true },
+    { "hosua/opentui.nvim", build = "make build" },
   },
   cmd = { "KeymapHelper" },
   event = "VimEnter",
