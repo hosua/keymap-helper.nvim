@@ -1,6 +1,5 @@
 # tui-*.png and tui-flow.gif: the terminal UI on a throwaway copy of the fixture.
 # Regenerate: bash docs/tapes/capture_tui.sh
-Require bun
 Set Shell "bash"
 Set FontSize 14
 Set Width 1400
@@ -14,7 +13,7 @@ Output "docs/media/tui-flow.gif"
 Hide
 Type 'cd $KMH_DEMO && export PS1="$ " && clear'
 Enter
-Type 'bun $KMH_REPO/tui/src/index.tsx --root $KMH_DEMO/root'
+Type '$OPENTUI_BIN run $KMH_REPO/tui/src/index.tsx -- --root $KMH_DEMO/root'
 Enter
 Sleep 3s
 Show

@@ -1,15 +1,12 @@
 #!/usr/bin/env bash
 # :KeymapHelper edit in a real nvim: the float opens over the buffer, the TUI
 # renders inside it, a move and a save write the template, and q closes the
-# float. Then the same command with no bun on PATH must say so in a popup.
-# Skipped with a message when bun is not installed.
+# float. Then the same command without opentui.nvim must say so in a popup.
+# Skipped with a message when the opentui-nvim binary is not built.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-if ! command -v bun >/dev/null 2>&1; then
-  echo "edit smoke: bun is not installed, skipping (https://bun.sh)"
-  exit 0
-fi
-(cd tui && bun install --frozen-lockfile >/dev/null)
+# shellcheck source=tests/opentui_lib.sh
+source tests/opentui_lib.sh
 source tests/smoke/lib.sh
 tmp=$(mktemp -d)
 mkdir -p "$tmp/c/nvim/lua"
@@ -50,15 +47,15 @@ grep -q '"title": "Edit smoke"' "$tmp/c/nvim/lua/mappings.template.json" \
   && echo "  ok    the template has the new category" || { echo "  FAIL  template lacks the category"; fail=1; }
 smoke_stop
 
-# No bun on PATH: a popup says so, nothing else opens.
-mkdir -p "$tmp/bin"
-ln -s "$(command -v nvim)" "$tmp/bin/nvim"
-smoke_start 100 30 "${env_xdg[@]}" env PATH="$tmp/bin" "$tmp/bin/nvim" --clean -u tests/smoke/init.lua
+# No opentui.nvim on the runtimepath: a popup says so, nothing else opens. (-u picks the
+# checkout up through deps.lua, so it is hidden with a bad OPENTUI_DIR and by deleting the
+# candidates' probe: here the config just drops it from the rtp after loading.)
+smoke_start 100 30 "${env_xdg[@]}" nvim --clean -u tests/smoke/init.lua \
+  -c 'lua package.loaded.opentui = nil; package.preload.opentui = function() error("hidden") end'
 smoke_keys ':KeymapHelper edit' Enter
-chk smoke_expect 'bun is not on your PATH'
-chk smoke_expect 'https://bun.sh'
+chk smoke_expect 'opentui.nvim is not installed'
 smoke_keys q
-chk smoke_reject 'bun is not on your PATH'
+chk smoke_reject 'opentui.nvim is not installed'
 
 [ "$fail" -eq 0 ] && echo "edit smoke: ok"
 exit "$fail"

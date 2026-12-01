@@ -22,7 +22,8 @@ keypress or after 6 seconds.
 - [popup.nvim](https://github.com/hosua/popup.nvim) (the list and hint windows) and
   [plenary.nvim](https://github.com/nvim-lua/plenary.nvim), both listed as lazy.nvim
   `dependencies`
-- Optional: [bun](https://bun.sh) for the terminal UI and `:KeymapHelper edit`
+- Optional: [opentui.nvim](https://github.com/hosua/opentui.nvim) (private; its `opentui-nvim` binary runs the terminal UI and
+  `:KeymapHelper edit`; building it needs [bun](https://bun.sh)). The plugin itself needs no bun and no `node_modules`.
 - Optional: [lazy.nvim](https://github.com/folke/lazy.nvim) (names the plugin behind lazy
   `keys` maps) and [which-key.nvim](https://github.com/folke/which-key.nvim) (names
   `<leader>x` groups when `group_by = "leader_prefix"`)
@@ -35,7 +36,11 @@ command if you turn the hint off:
 ```lua
 {
   "hosua/keymap-helper.nvim",
-  dependencies = { "hosua/popup.nvim", "nvim-lua/plenary.nvim" },
+  dependencies = {
+    "hosua/popup.nvim",
+    "nvim-lua/plenary.nvim",
+    "hosua/opentui.nvim", -- only for `:KeymapHelper edit`; builds its binary with `make build`
+  },
   cmd = { "KeymapHelper" },
   event = "VimEnter",
   opts = {},
@@ -257,16 +262,21 @@ shell completion install lines.
 
 ## Sort keymaps in the terminal UI
 
-`tui/` holds a terminal UI (Bun and [OpenTUI](https://opentui.com)) for putting the entries of
-your template into categories. It needs [bun](https://bun.sh) 1.3.14 or later, `nvim`, and
-plenary.nvim where the scripts can find it (see Scripts above). Install its packages once:
+`tui/` holds a terminal UI ([OpenTUI](https://opentui.com)) for putting the entries of
+your template into categories. It is an app for the shared
+[opentui.nvim](https://github.com/hosua/opentui.nvim) binary, which supplies OpenTUI, React and
+the shared library (colors, key legend, vim navigation, settings): nothing is installed in `tui/`
+to run it. You need that binary (`make build` in opentui.nvim), `nvim`, and
+plenary.nvim where the scripts can find it (see Scripts above):
 
 ```bash
-(cd tui && bun install --frozen-lockfile)
-bun run tui/src/index.tsx --root $HOME/.config/nvim [--template FILE] [--target FILE] [--analysis FILE]
+opentui-nvim run tui/src/index.tsx -- --root $HOME/.config/nvim [--template FILE] [--target FILE] [--analysis FILE]
     [--result FILE] [--timeout SECONDS] [--truecolor true|false]
-tui/bin/keymap-helper-tui --root $HOME/.config/nvim     # same thing, bun shebang
 ```
+
+Typecheck and tests (`make tui-test`) need bun and a checkout of opentui.nvim (found in
+`~/dev/hosua/nvim/submodules`, `~/dev/hosua` or `~/dev`, or `OPENTUI_DIR`); without them the target
+says why and skips.
 
 The UI never edits a Lua file. It reads and writes the template through
 `scripts/kh-template` and generates `lua/mappings.lua` with `scripts/kh-generate`, so the
@@ -420,9 +430,9 @@ wins over the saved choice for that run; it saves nothing unless you then change
 
 ### Editing from inside Neovim
 
-`:KeymapHelper edit` opens the UI in a floating terminal made by popup.nvim, with
-`--root` set to your config directory. It needs `bun` on your `PATH` and the UI's packages
-installed (`cd tui && bun install`); without either it says so in a popup. `q` in the UI
+`:KeymapHelper edit` opens the UI in a floating terminal opened by opentui.nvim (a popup.nvim
+float with a centered title), with `--root` set to your config directory. It needs opentui.nvim and its built binary;
+without opentui.nvim it says so in a popup, and `:checkhealth keymap-helper` points at `:checkhealth opentui`. `q` in the UI
 (or the UI exiting) closes the float. If you saved, a notice says the template and the
 mappings file were written. Nothing is reloaded for you. Restart Neovim to load them.
 `:source lua/mappings.lua` re-applies the maps but keeps the ones you deleted, and a bare

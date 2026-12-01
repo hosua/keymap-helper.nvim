@@ -1,15 +1,12 @@
 #!/usr/bin/env bash
 # The terminal UI in a real tmux pane, against a throwaway root: move entries
 # to a new category, save, then check the screen, the generated file and both
-# backups. Skipped with a message when bun is not installed.
+# backups. Runs on the opentui-nvim binary; skipped with a message when it is not built.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 root=$PWD
-if ! command -v bun >/dev/null 2>&1; then
-  echo "tui smoke: bun is not installed, skipping (https://bun.sh)"
-  exit 0
-fi
-(cd tui && bun install --frozen-lockfile >/dev/null)
+# shellcheck source=tests/opentui_lib.sh
+source tests/opentui_lib.sh
 source tests/smoke/lib.sh
 tmp=$(mktemp -d)
 cfg="$tmp/cfg"
@@ -21,7 +18,7 @@ fail=0
 chk() { "$@" || fail=1; }
 
 # No template yet: the UI offers the import.
-smoke_start 120 36 "${env_xdg[@]}" bun tui/src/index.tsx --root "$cfg"
+smoke_start 120 36 "${env_xdg[@]}" "$OPENTUI_BIN" run tui/src/index.tsx -- --root "$cfg"
 sleep 2
 chk smoke_expect 'There is no keymap template yet'
 chk smoke_expect 'import it, keep its'
@@ -105,12 +102,12 @@ sleep 1
 tmux -L "$SMOKE_SOCK" list-panes 2>/dev/null | grep -q . && { echo "  FAIL  the UI did not quit"; fail=1; } || echo "  ok    q quit with nothing unsaved"
 
 # A new run starts from the saved choice, and --truecolor beats it.
-smoke_start 120 36 "${env_xdg[@]}" bun tui/src/index.tsx --root "$cfg"
+smoke_start 120 36 "${env_xdg[@]}" "$OPENTUI_BIN" run tui/src/index.tsx -- --root "$cfg"
 sleep 2
 smoke_type O
 chk smoke_expect '← +False +→'
 smoke_stop
-smoke_start 120 36 "${env_xdg[@]}" bun tui/src/index.tsx --root "$cfg" --truecolor=true
+smoke_start 120 36 "${env_xdg[@]}" "$OPENTUI_BIN" run tui/src/index.tsx -- --root "$cfg" --truecolor=true
 sleep 2
 smoke_type O
 chk smoke_expect '← +True +→'

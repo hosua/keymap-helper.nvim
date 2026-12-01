@@ -70,6 +70,7 @@ shot() {
     KMH_REPO="$DEMO/plugins/keymap-helper.nvim" KMH_DEMO="$DEMO" KMH_TRACK=0
   # Dependencies are looked up by the demo configs through these (HOME is the throwaway dir).
   export POPUP_DIR="${POPUP_DIR:-$(first_dir popup.nvim)}" PLENARY_DIR="${PLENARY_DIR:-$(first_dir plenary.nvim)}"
+  export OPENTUI_DIR="${OPENTUI_DIR:-$(first_dir opentui.nvim)}"
   [[ $slug == health ]] && export KMH_TRACK=1
   (cd "$REPO" && vhs "docs/tapes/$slug.tape")
 }

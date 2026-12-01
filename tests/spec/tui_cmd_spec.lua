@@ -7,21 +7,24 @@ describe("edit command", function()
       print "    skipped: opentui.nvim is not on the runtimepath (set OPENTUI_DIR)"
       return
     end
-    eq({
-      "run",
-      "/p/tui/src/index.tsx",
-      "--",
-      "--root=/c",
-      "--template=t.json",
-      "--analysis=/tmp/a",
-      "--result=/tmp/r",
-    }, tui.argv {
-      plugin_root = "/p",
-      root = "/c",
-      template = "t.json",
-      analysis = "/tmp/a",
-      result = "/tmp/r",
-    })
+    eq(
+      {
+        "run",
+        "/p/tui/src/index.tsx",
+        "--",
+        "--root=/c",
+        "--template=t.json",
+        "--analysis=/tmp/a",
+        "--result=/tmp/r",
+      },
+      tui.argv {
+        plugin_root = "/p",
+        root = "/c",
+        template = "t.json",
+        analysis = "/tmp/a",
+        result = "/tmp/r",
+      }
+    )
     eq({ "run", "/p/tui/src/index.tsx", "--", "--root=/c" }, tui.argv { plugin_root = "/p", root = "/c" })
   end)
 

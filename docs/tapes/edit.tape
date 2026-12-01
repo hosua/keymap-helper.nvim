@@ -1,6 +1,5 @@
 # edit-float.png: :KeymapHelper edit in a real nvim.
 # Regenerate: bash docs/tapes/capture_conflicts.sh
-Require bun
 Require nvim
 Set Shell "bash"
 Set FontSize 14

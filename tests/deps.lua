@@ -48,16 +48,14 @@ function M.setup(root)
         break
       end
     end
-    if not path and dep.optional then
-      goto continue
-    end
-    if not path then
+    if not path and not dep.optional then
       path = root .. "/.tests/" .. dep.name
       vim.fn.system { "git", "clone", "--depth=1", dep.url, path }
     end
-    vim.opt.runtimepath:append(path)
-    found[dep.name] = path
-    ::continue::
+    if path then
+      vim.opt.runtimepath:append(path)
+      found[dep.name] = path
+    end
   end
   return found
 end

@@ -52,7 +52,7 @@ export function help(color: boolean): string {
     b("USAGE"),
     "  $ keymap-helper-tui [--root=DIR] [--template=FILE] [--target=FILE] [--analysis=FILE]",
     "                    [--result=FILE] [--timeout=SECONDS] [--truecolor=true|false]",
-    "  $ bun run tui/src/index.tsx --root DIR",
+    "  $ opentui-nvim run tui/src/index.tsx -- --root=DIR",
     "",
     "sort the keymaps of a keymap-helper template into categories",
     "",
