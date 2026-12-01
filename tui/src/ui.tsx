@@ -82,7 +82,7 @@ export function App({ initial, bridge, onQuit, snapshot, settings, onSettings }:
 
   // The lib's usePublishLegend hook would run on the lib checkout's own copy of React under
   // `bun test` (two copies, no dispatcher), so the effect lives here; the binary has one React.
-  const footer = footerLegend(state);
+  const footer = footerLegend(state, width);
   const footerKey = JSON.stringify(footer);
   // biome-ignore lint/correctness/useExhaustiveDependencies: `footerKey` is the content of `footer`
   useEffect(() => {

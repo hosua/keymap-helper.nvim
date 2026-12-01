@@ -61,6 +61,54 @@ export function footerKey(key: string): string {
 /** The items the float's footer shows for a legend: the same keys, written with icons. */
 export const footerItems = (items: readonly LegendItem[]): LegendItem[] => items.map(([k, d]) => [footerKey(k), d]);
 
+/**
+ * Which legend entries the footer drops first when the float is narrow, by their key text as
+ * listed in the mode legends (before icons). Entries not named here are dropped last, from the
+ * end of the list backwards, and the last entry (quit, cancel, close) is never dropped.
+ */
+export const DROP_ORDER: readonly string[] = [
+  "O",
+  "u ^r",
+  "up down",
+  "^n ^p",
+  "gg G",
+  "/ n N",
+  "h l",
+  "space",
+  "type",
+  "m",
+  "i",
+  "w",
+  "j k",
+];
+
+/** Display cells the float's footer needs: ` key desc  key desc ` (popup.nvim's footer). */
+export function footerWidth(items: readonly LegendItem[]): number {
+  if (items.length === 0) return 0;
+  const cells = items.reduce((n, [k, d]) => n + Bun.stringWidth(k) + 1 + Bun.stringWidth(d), 0);
+  return cells + 2 * (items.length - 1) + 2;
+}
+
+/**
+ * The entries of `items` that fit a float `cols` cells wide, in their original order, with keys
+ * written as icons. The footer line sits between the border corners with a cell of padding on
+ * each side, so the budget is `cols - 4`. Entries go in `DROP_ORDER`; the last entry stays even
+ * when nothing else fits. Pure.
+ */
+export function footerFit(items: readonly LegendItem[], cols: number): LegendItem[] {
+  const budget = Math.max(0, cols - 4);
+  const keep = items.length - 1;
+  const order = [...DROP_ORDER.flatMap((k) => items.map((it, i) => (it[0] === k && i !== keep ? i : -1)).filter((i) => i >= 0))];
+  for (let i = keep - 1; i >= 0; i--) if (!order.includes(i)) order.push(i);
+  const shown = new Set(items.map((_, i) => i));
+  const list = () => footerItems(items.filter((_, i) => shown.has(i)));
+  for (const i of order) {
+    if (footerWidth(list()) <= budget) break;
+    shown.delete(i);
+  }
+  return list();
+}
+
 export const PREVIEW: LegendItem[] = [
   ["j k", "move"],
   ["h l", "pane"],

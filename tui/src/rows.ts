@@ -10,7 +10,7 @@ import { type EntryConflict, labelOf, sourceName } from "./conflicts.ts";
 import { categoryOf } from "./doc.ts";
 import type { Layout } from "./layout.ts";
 import * as L from "./legend.ts";
-import { footerItems } from "./legend.ts";
+import { footerFit } from "./legend.ts";
 import { OPTIONS } from "./options.ts";
 import { changeCount } from "./plan.ts";
 import {
@@ -390,10 +390,13 @@ export function legendItems(s: State): LegendItem[] {
   return s.preview ? L.PREVIEW : L.NORMAL;
 }
 
-/** What the nvim float's bottom border shows: the normal mode's short set, else the whole mode legend. */
-export function footerLegend(s: State): LegendItem[] {
+/**
+ * What the nvim float's bottom border shows for a float `cols` wide: the normal mode's short
+ * set, else the whole mode legend, then only the entries that fit (see `footerFit`).
+ */
+export function footerLegend(s: State, cols: number): LegendItem[] {
   const items = legendItems(s);
-  return footerItems(items === L.NORMAL ? L.NORMAL_FOOTER : items);
+  return footerFit(items === L.NORMAL ? L.NORMAL_FOOTER : items, cols);
 }
 
 export function legendRows(s: State, w: number, minRows: number): Row[] {

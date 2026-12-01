@@ -50,6 +50,16 @@ grep -q '"title": "Edit smoke"' "$tmp/c/nvim/lua/mappings.template.json" \
   && echo "  ok    the template has the new category" || { echo "  FAIL  template lacks the category"; fail=1; }
 smoke_stop
 
+# A narrow screen: the footer drops entries instead of clipping, and keeps move and quit.
+smoke_start 80 24 "${env_xdg[@]}" nvim --clean -u tests/smoke/init.lua
+smoke_keys ':KeymapHelper edit' Enter
+sleep 3
+chk smoke_expect 'j k move'
+chk smoke_expect 'q quit'
+chk smoke_reject 'E[0-9]+:'
+smoke_type q
+smoke_stop
+
 # No opentui.nvim on the runtimepath: a popup says so, nothing else opens. (-u picks the
 # checkout up through deps.lua, so it is hidden with a bad OPENTUI_DIR and by deleting the
 # candidates' probe: here the config just drops it from the rtp after loading.)
