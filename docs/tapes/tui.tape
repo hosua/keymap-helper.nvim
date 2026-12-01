@@ -20,7 +20,7 @@ Show
 Sleep 800ms
 Screenshot "docs/media/tui-import.png"
 Sleep 1s
-Type "y"
+Type "d"
 Sleep 1500ms
 Type "l"
 Sleep 400ms
