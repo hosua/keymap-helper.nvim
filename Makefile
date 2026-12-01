@@ -12,21 +12,16 @@ test:
 
 # The terminal UI (tui/) is an app for the opentui.nvim binary; its typecheck and tests resolve
 # `opentui-nvim` to that checkout's TypeScript library. Found the way lazy.nvim's dev resolver
-# finds plugins. Not found: say so and skip, so `make test` still passes on a box without it.
+# finds plugins. tui-test.mk links tui/.opentui and tui/node_modules into it: nothing is installed here. Not found: say so and skip, so `make test` still passes on a box without it.
 OPENTUI_DIR ?= $(firstword $(wildcard $(HOME)/dev/hosua/nvim/submodules/opentui.nvim/ts/tsconfig.plugin.json \
   $(HOME)/dev/hosua/opentui.nvim/ts/tsconfig.plugin.json $(HOME)/dev/opentui.nvim/ts/tsconfig.plugin.json))
 TUI_DIR := tui
-
-# tui/.opentui -> <opentui.nvim>/ts (git-ignored), which tui/tsconfig.json extends.
-tui/.opentui:
-	@ln -sfn "$(dir $(OPENTUI_DIR))" tui/.opentui
 
 ifeq ($(strip $(OPENTUI_DIR)),)
 tui-test:
 	@echo "tui-test: opentui.nvim not found (looked in ~/dev/hosua/nvim/submodules, ~/dev/hosua, ~/dev; set OPENTUI_DIR=<checkout>/ts/tsconfig.plugin.json), skipping the terminal UI tests"
 else
 include $(dir $(OPENTUI_DIR))../scripts/tui-test.mk
-tui-test: tui/.opentui
 endif
 
 integration:

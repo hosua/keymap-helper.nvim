@@ -709,8 +709,10 @@ make tui-test     # terminal UI: bun test (state, frames at 80x24 and 140x40, fo
 throwaway root and checks the generated file and both backups.
 
 `make tui-test` needs bun and a checkout of opentui.nvim. It looks in `~/dev/hosua/nvim/submodules`,
-`~/dev/hosua` and `~/dev`, or uses `OPENTUI_DIR` (the path to its `ts/tsconfig.plugin.json`). It links
-`tui/.opentui` to that checkout's `ts/` directory, then runs `bun install`, `bun test`, `tsc` and `biome` in `tui/`.
+`~/dev/hosua` and `~/dev`, or uses `OPENTUI_DIR` (the path to its `ts/tsconfig.plugin.json`).
+`tui/` installs nothing: it has no `package.json` or `bun.lock`. The target links `tui/.opentui` and
+`tui/node_modules` (both git-ignored) to that checkout's `ts/` and `ts/node_modules`, so React and `@opentui/*`
+exist once for every plugin. Then it runs `bun test`, `tsc` and `biome` in `tui/`.
 If no checkout is found, the target says why and skips.
 
 ## License

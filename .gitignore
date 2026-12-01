@@ -3,6 +3,6 @@
 doc/tags
 .tests/
 
-tui/node_modules/
+tui/node_modules
 tui/.opentui
 .memory/MEMORY.db*
