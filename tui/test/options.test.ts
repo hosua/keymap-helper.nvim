@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { cycle, OPTIONS } from "../src/options.ts";
+import { cycle } from "opentui-nvim/options";
+import { OPTIONS } from "../src/options.ts";
 import { legendItems } from "../src/rows.ts";
 import { doc, map, press, start } from "./helpers.ts";
 

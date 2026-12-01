@@ -1,5 +1,6 @@
-// The key legend: [key, description] pairs, laid out in aligned columns.
-export type LegendItem = readonly [key: string, desc: string];
+// The keymap editor's own mode legends. The generic ones (PICKER, INPUT, YES_NO, OPTIONS,
+// ANY_KEY) and the column layout come from opentui-nvim/legend.
+import type { LegendItem } from "opentui-nvim/legend";
 
 export const NORMAL: LegendItem[] = [
   ["j k", "move"],
@@ -32,6 +33,82 @@ export const NORMAL: LegendItem[] = [
   ["q", "quit"],
 ];
 
+/**
+ * The short set the float's footer shows in the normal mode. The whole NORMAL list is far
+ * wider than one border line, so the rows inside the UI keep carrying it.
+ */
+export const NORMAL_FOOTER: LegendItem[] = [
+  ["j k", "move"],
+  ["h l", "pane"],
+  ["space", "mark"],
+  ["m", "move to..."],
+  ["u ^r", "undo, redo"],
+  ["w", "save"],
+  ["O", "options"],
+  ["q", "quit"],
+];
+
+const ICONS: Record<string, string> = { enter: "⏎", space: "␣", "S-enter": "⇧⏎", up: "↑", down: "↓", left: "←", right: "→" };
+
+/** Key text for the footer: icons for Enter, Space and the arrows, never `<CR>` or `<Space>`. */
+export function footerKey(key: string): string {
+  return key
+    .split(" ")
+    .map((k) => ICONS[k] ?? k)
+    .join(" ");
+}
+
+/** The items the float's footer shows for a legend: the same keys, written with icons. */
+export const footerItems = (items: readonly LegendItem[]): LegendItem[] => items.map(([k, d]) => [footerKey(k), d]);
+
+/**
+ * Which legend entries the footer drops first when the float is narrow, by their key text as
+ * listed in the mode legends (before icons). Entries not named here are dropped last, from the
+ * end of the list backwards, and the last entry (quit, cancel, close) is never dropped.
+ */
+export const DROP_ORDER: readonly string[] = [
+  "O",
+  "u ^r",
+  "up down",
+  "^n ^p",
+  "gg G",
+  "/ n N",
+  "h l",
+  "space",
+  "type",
+  "m",
+  "i",
+  "w",
+  "j k",
+];
+
+/** Display cells the float's footer needs: ` key desc  key desc ` (popup.nvim's footer). */
+export function footerWidth(items: readonly LegendItem[]): number {
+  if (items.length === 0) return 0;
+  const cells = items.reduce((n, [k, d]) => n + Bun.stringWidth(k) + 1 + Bun.stringWidth(d), 0);
+  return cells + 2 * (items.length - 1) + 2;
+}
+
+/**
+ * The entries of `items` that fit a float `cols` cells wide, in their original order, with keys
+ * written as icons. The footer line sits between the border corners with a cell of padding on
+ * each side, so the budget is `cols - 4`. Entries go in `DROP_ORDER`; the last entry stays even
+ * when nothing else fits. Pure.
+ */
+export function footerFit(items: readonly LegendItem[], cols: number): LegendItem[] {
+  const budget = Math.max(0, cols - 4);
+  const keep = items.length - 1;
+  const order = [...DROP_ORDER.flatMap((k) => items.map((it, i) => (it[0] === k && i !== keep ? i : -1)).filter((i) => i >= 0))];
+  for (let i = keep - 1; i >= 0; i--) if (!order.includes(i)) order.push(i);
+  const shown = new Set(items.map((_, i) => i));
+  const list = () => footerItems(items.filter((_, i) => shown.has(i)));
+  for (const i of order) {
+    if (footerWidth(list()) <= budget) break;
+    shown.delete(i);
+  }
+  return list();
+}
+
 export const PREVIEW: LegendItem[] = [
   ["j k", "move"],
   ["h l", "pane"],
@@ -43,38 +120,11 @@ export const PREVIEW: LegendItem[] = [
   ["q", "quit"],
 ];
 
-export const PICKER: LegendItem[] = [
-  ["type", "filter"],
-  ["^n ^p", "choose"],
-  ["up down", "choose"],
-  ["enter", "select"],
-  ["esc", "cancel"],
-];
-
-export const INPUT: LegendItem[] = [
-  ["type", "text"],
-  ["enter", "accept"],
-  ["esc", "cancel"],
-];
-
-export const YES_NO: LegendItem[] = [
-  ["y", "yes"],
-  ["n esc", "no"],
-];
-
 export const QUIT: LegendItem[] = [
   ["y", "discard and quit"],
   ["w", "save first"],
   ["n esc", "stay"],
 ];
-
-export const OPTIONS: LegendItem[] = [
-  ["j k", "row"],
-  ["h l", "change value"],
-  ["esc", "close"],
-];
-
-export const ANY_KEY: LegendItem[] = [["any key", "close"]];
 
 export const MISSING: LegendItem[] = [
   ["y", "import, keep categories"],
@@ -87,33 +137,3 @@ export const MISSING_NO_SOURCE: LegendItem[] = [
   ["O", "options"],
   ["q", "quit"],
 ];
-
-/** Width of one legend cell: padded key, a space, the longest description, two spaces of air. */
-export function cellWidth(items: readonly LegendItem[]): number {
-  const keyW = Math.max(...items.map(([k]) => k.length));
-  return keyW + 1 + Math.max(...items.map(([, d]) => d.length)) + 2;
-}
-
-export interface LegendGrid {
-  cols: number;
-  rows: number;
-  cell: number;
-  /** rows[r][c] is the item shown there, or undefined for a blank cell. */
-  cells: (LegendItem | undefined)[][];
-  keyWidth: number;
-}
-
-/** Fill column by column so related keys stay together, like a vim :help list. */
-export function grid(items: readonly LegendItem[], width: number, minRows = 0): LegendGrid {
-  const cell = cellWidth(items);
-  const cols = Math.max(1, Math.min(items.length, Math.floor(width / cell)));
-  const rows = Math.max(Math.ceil(items.length / cols), minRows);
-  const cells: (LegendItem | undefined)[][] = Array.from({ length: rows }, () => Array<LegendItem | undefined>(cols).fill(undefined));
-  items.forEach((it, i) => {
-    const r = i % rows;
-    const c = Math.floor(i / rows);
-    const row = cells[r];
-    if (row && c < cols) row[c] = it;
-  });
-  return { cols, rows, cell, cells, keyWidth: Math.max(...items.map(([k]) => k.length)) };
-}

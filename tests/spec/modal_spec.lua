@@ -110,10 +110,16 @@ describe("modal list", function()
     reset()
   end)
 
-  it("exempts the editor terminal and returns to the list after it closes", function()
+  it("exempts the opentui terminal and returns to the list after it closes", function()
+    if not pcall(require, "opentui") then
+      print "    skipped: opentui.nvim is not on the runtimepath (set OPENTUI_DIR)"
+      return
+    end
     reset()
     local win = open()
-    local t = require("keymap-helper.ui.terminal").open { cmd = { "sh", "-c", "sleep 0.3" }, title = "x" }
+    -- opentui's float with `sh` standing in for the binary: the same window the editor gets.
+    require("opentui").setup { bin = vim.fn.exepath "sh", auto_build = false }
+    local t = require("opentui.term").open { args = { "-c", "sleep 0.3" }, title = "x" }
     settle()
     eq(t.win, vim.api.nvim_get_current_win())
     vim.wait(2000, function()

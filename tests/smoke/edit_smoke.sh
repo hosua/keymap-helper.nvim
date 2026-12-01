@@ -1,15 +1,12 @@
 #!/usr/bin/env bash
 # :KeymapHelper edit in a real nvim: the float opens over the buffer, the TUI
 # renders inside it, a move and a save write the template, and q closes the
-# float. Then the same command with no bun on PATH must say so in a popup.
-# Skipped with a message when bun is not installed.
+# float. Then the same command without opentui.nvim must say so in a popup.
+# Skipped with a message when the opentui-nvim binary is not built.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-if ! command -v bun >/dev/null 2>&1; then
-  echo "edit smoke: bun is not installed, skipping (https://bun.sh)"
-  exit 0
-fi
-(cd tui && bun install --frozen-lockfile >/dev/null)
+# shellcheck source=tests/opentui_lib.sh
+source tests/opentui_lib.sh
 source tests/smoke/lib.sh
 tmp=$(mktemp -d)
 mkdir -p "$tmp/c/nvim/lua"
@@ -28,6 +25,9 @@ chk smoke_expect 'keymap-helper edit'
 chk smoke_expect 'Categories'
 chk smoke_expect 'Details'
 chk smoke_expect 'jump conflict'
+# The float's bottom border carries the short normal-mode legend, written with icons.
+chk smoke_expect '␣ mark'
+chk smoke_reject '<CR>|<Space>'
 chk smoke_reject 'E[0-9]+:'
 
 # Move one entry to a new category, save, leave.
@@ -50,15 +50,25 @@ grep -q '"title": "Edit smoke"' "$tmp/c/nvim/lua/mappings.template.json" \
   && echo "  ok    the template has the new category" || { echo "  FAIL  template lacks the category"; fail=1; }
 smoke_stop
 
-# No bun on PATH: a popup says so, nothing else opens.
-mkdir -p "$tmp/bin"
-ln -s "$(command -v nvim)" "$tmp/bin/nvim"
-smoke_start 100 30 "${env_xdg[@]}" env PATH="$tmp/bin" "$tmp/bin/nvim" --clean -u tests/smoke/init.lua
+# A narrow screen: the footer drops entries instead of clipping, and keeps move and quit.
+smoke_start 80 24 "${env_xdg[@]}" nvim --clean -u tests/smoke/init.lua
 smoke_keys ':KeymapHelper edit' Enter
-chk smoke_expect 'bun is not on your PATH'
-chk smoke_expect 'https://bun.sh'
+sleep 3
+chk smoke_expect 'j k move'
+chk smoke_expect 'q quit'
+chk smoke_reject 'E[0-9]+:'
+smoke_type q
+smoke_stop
+
+# No opentui.nvim on the runtimepath: a popup says so, nothing else opens. (-u picks the
+# checkout up through deps.lua, so it is hidden with a bad OPENTUI_DIR and by deleting the
+# candidates' probe: here the config just drops it from the rtp after loading.)
+smoke_start 100 30 "${env_xdg[@]}" nvim --clean -u tests/smoke/init.lua \
+  -c 'lua package.loaded.opentui = nil; package.preload.opentui = function() error("hidden") end'
+smoke_keys ':KeymapHelper edit' Enter
+chk smoke_expect 'opentui.nvim is not installed'
 smoke_keys q
-chk smoke_reject 'bun is not on your PATH'
+chk smoke_reject 'opentui.nvim is not installed'
 
 [ "$fail" -eq 0 ] && echo "edit smoke: ok"
 exit "$fail"

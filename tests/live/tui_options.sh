@@ -12,6 +12,8 @@ REPO=$(cd "$(dirname "$0")/../.." && pwd)
 fail=0
 # shellcheck source=tests/ready_lib.sh
 source "$(dirname "$0")/../ready_lib.sh"
+# shellcheck source=tests/opentui_lib.sh
+source "$(dirname "$0")/../opentui_lib.sh"
 chk() { "$@" || fail=1; }
 live_setup
 root="${LIVE_TMP}/root"
@@ -22,7 +24,7 @@ start() { # width height extra-args...
   local w=$1 h=$2; shift 2
   smoke_start "$w" "$h" env XDG_CONFIG_HOME="${LIVE_TMP}/c" XDG_DATA_HOME="${LIVE_TMP}/d" \
     XDG_STATE_HOME="${LIVE_TMP}/state" XDG_CACHE_HOME="${LIVE_TMP}/x" COLORTERM=truecolor \
-    bun "${REPO}/tui/src/index.tsx" --root "${root}" "$@"
+    "${OPENTUI_BIN}" run "${REPO}/tui/src/index.tsx" -- --root "${root}" "$@"
   live_wait_screen '[A-Za-z]{4}'
   sleep 1
 }
