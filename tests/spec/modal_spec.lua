@@ -118,8 +118,6 @@ describe("modal list", function()
     reset()
     local win = open()
     -- opentui's float with `sh` standing in for the binary: the same window the editor gets.
-    -- (opentui.term.open passes env = {} without termguicolors, which jobstart rejects.)
-    vim.o.termguicolors = true
     require("opentui").setup { bin = vim.fn.exepath "sh", auto_build = false }
     local t = require("opentui.term").open { args = { "-c", "sleep 0.3" }, title = "x" }
     settle()

@@ -1,0 +1,6 @@
+# Decisions
+
+- **Footer legend of `:KeymapHelper edit` (2026-12-01).** The TUI publishes the current mode's legend with `usePublishLegend` (opentui.nvim @005a2df), so the float's bottom border follows the mode. The full normal-mode legend has 28 entries, several times wider than one border line, so the footer shows a short set in that mode (`j k move`, `h l pane`, `␣ mark`, `m move to...`, `u ^r undo, redo`, `w save`, `O options`, `q quit`) and the full list stays in the rows inside the UI. Every other mode (picker, input, yes/no, quit confirm, options, preview, missing) is short, so its whole legend goes to the footer. Keys are written with icons (`⏎`, `␣`, arrows); the lib does not translate, so `footerKey` in `tui/src/legend.ts` does. No `?` help key exists, so none is shown.
+- **In-UI legend rows stay.** The footer is a subset in the normal mode, and the rows also serve the standalone `opentui-nvim run` use outside nvim, where there is no float. Dropping them would hide most keys.
+- **`.memory/`.** `MEMORY.jsonl` is committed and `MEMORY.db*` is ignored, as in opentui.nvim.
+- **Legend hook.** `ui.tsx` calls `publishLegend` from its own `useEffect` instead of the lib's `usePublishLegend`: under `bun test` the lib checkout resolves its own copy of React, and a hook from it has no dispatcher. Same behaviour; the binary has one React.

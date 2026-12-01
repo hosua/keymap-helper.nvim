@@ -144,7 +144,7 @@ and explains mode letters and key notation. Rows are coloured by role: mode, key
 | `:KeymapHelper health` | Same as `:checkhealth keymap-helper` |
 | `:KeymapHelper import [drop_headers]` | Build the keymap template from your mappings file (see below) |
 | `:KeymapHelper generate [check]` | Write the mappings file from the template, or with `check` only say whether it is in sync |
-| `:KeymapHelper edit` | Open the terminal UI for the template in a floating terminal (needs `bun`, see below) |
+| `:KeymapHelper edit` | Open the terminal UI for the template in a floating terminal (needs opentui.nvim and its built binary, see below) |
 
 `import!` and `generate!` skip the yes/no question. `:KeymapHelper` completes the
 subcommands and their words.

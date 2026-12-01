@@ -19,7 +19,7 @@ async function main(argv: string[]): Promise<number> {
     return 0;
   }
   if (parsed.kind === "error") {
-    process.stderr.write(`keymap-helper-tui: ${parsed.message}\ntry \`keymap-helper-tui --help\`\n`);
+    process.stderr.write(`keymap-helper-tui: ${parsed.message}\ntry \`opentui-nvim run tui/src/index.tsx -- --help\`\n`);
     return 2;
   }
   if (!process.stdout.isTTY) {

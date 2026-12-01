@@ -3,6 +3,7 @@
 import { useKeyboard, useTerminalDimensions } from "@opentui/react";
 import { keyName } from "opentui-nvim/keys";
 import { scrollTop } from "opentui-nvim/layout";
+import { publishLegend } from "opentui-nvim/legend";
 import { C } from "opentui-nvim/palette";
 import { paint } from "opentui-nvim/truecolor";
 import { Line, PaneHeader, Popup, Rows, TooSmall } from "opentui-nvim/ui";
@@ -10,7 +11,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Bridge } from "./bridge.ts";
 import { layout, MIN_H, MIN_W } from "./layout.ts";
 import type { Settings } from "./options.ts";
-import { categoryRows, detailRows, entryRows, legendRows, messageRow, missingRows, popup, topBar } from "./rows.ts";
+import { categoryRows, detailRows, entryRows, footerLegend, legendRows, messageRow, missingRows, popup, topBar } from "./rows.ts";
 import { categoryAt, docOf, type Effect, type Event, entriesIn, init, type State, update } from "./state.ts";
 import type { Loaded, Missing, Snapshot } from "./types.ts";
 
@@ -78,6 +79,15 @@ export function App({ initial, bridge, onQuit, snapshot, settings, onSettings }:
   useEffect(() => {
     send(snapshot ? { type: "analyzed", snapshot } : { type: "analysis-start" });
   }, [snapshot, send]);
+
+  // The lib's usePublishLegend hook would run on the lib checkout's own copy of React under
+  // `bun test` (two copies, no dispatcher), so the effect lives here; the binary has one React.
+  const footer = footerLegend(state);
+  const footerKey = JSON.stringify(footer);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `footerKey` is the content of `footer`
+  useEffect(() => {
+    publishLegend(footer);
+  }, [footerKey]);
 
   const analysing = state.analysis.status === "running";
   useEffect(() => {

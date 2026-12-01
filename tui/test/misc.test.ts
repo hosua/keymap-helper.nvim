@@ -56,7 +56,7 @@ describe("args", () => {
   });
   test("help follows the USAGE / OPTIONS / EXAMPLES layout", () => {
     const h = help(false);
-    expect(h.startsWith("USAGE\n  $ keymap-helper-tui")).toBe(true);
+    expect(h.startsWith("USAGE\n  $ opentui-nvim run tui/src/index.tsx")).toBe(true);
     expect(h).toContain("\nOPTIONS\n");
     expect(h).toContain("\nEXAMPLES\n");
     expect(h).not.toContain("\x1b");

@@ -1,11 +1,4 @@
 {
   "extends": "./.opentui/tsconfig.plugin.json",
-  "compilerOptions": {
-    "paths": {
-      "opentui-nvim": ["./.opentui/src/lib/index.ts"],
-      "opentui-nvim/ui": ["./.opentui/src/lib/ui.tsx"],
-      "opentui-nvim/*": ["./.opentui/src/lib/*.ts"]
-    }
-  },
   "include": ["src", "test"]
 }

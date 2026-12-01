@@ -33,6 +33,34 @@ export const NORMAL: LegendItem[] = [
   ["q", "quit"],
 ];
 
+/**
+ * The short set the float's footer shows in the normal mode. The whole NORMAL list is far
+ * wider than one border line, so the rows inside the UI keep carrying it.
+ */
+export const NORMAL_FOOTER: LegendItem[] = [
+  ["j k", "move"],
+  ["h l", "pane"],
+  ["space", "mark"],
+  ["m", "move to..."],
+  ["u ^r", "undo, redo"],
+  ["w", "save"],
+  ["O", "options"],
+  ["q", "quit"],
+];
+
+const ICONS: Record<string, string> = { enter: "⏎", space: "␣", "S-enter": "⇧⏎", up: "↑", down: "↓", left: "←", right: "→" };
+
+/** Key text for the footer: icons for Enter, Space and the arrows, never `<CR>` or `<Space>`. */
+export function footerKey(key: string): string {
+  return key
+    .split(" ")
+    .map((k) => ICONS[k] ?? k)
+    .join(" ");
+}
+
+/** The items the float's footer shows for a legend: the same keys, written with icons. */
+export const footerItems = (items: readonly LegendItem[]): LegendItem[] => items.map(([k, d]) => [footerKey(k), d]);
+
 export const PREVIEW: LegendItem[] = [
   ["j k", "move"],
   ["h l", "pane"],
