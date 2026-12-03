@@ -95,9 +95,35 @@ require("keymap-helper").setup({opts})                *keymap-helper.setup()*
         hint                { enabled, message, timeout_ms, position }
                             position: "center" (default) or "bottom_right"
         intro               { enabled, collapsed }
-        window              { title, max_width }
+        window              { title, max_width, columns }
+                            max_width caps ONE column; columns is
+                            "auto" (two when they fit), 1 or 2
         template            { path, target, backups }, see
                             |keymap-helper-import|
+
+==============================================================================
+LIST                                                  *keymap-helper-list*
+
+The list is one column, or two when the editor has room (`window.columns`:
+"auto", 1 or 2). The width fits the content; `max_width` caps one column.
+It redraws when the editor is resized. The cursor stops on section headers,
+group titles and keymap rows only. Rows show ⏎ ⌫ ␣ ⇥ for <CR> <BS> <Space>
+<Tab>. With the cursor on a header, its rows get a subtle background.
+Needs popup.nvim e078ff7 or newer (legend.footer); an older copy gets an
+error message instead of the list.
+
+        j k / <Down> <Up>        next / previous row
+        J K / <S-Down> <S-Up>    next / previous header (K on a row: its header)
+        <C-d> <C-u>              same as J and K
+        gg G                     first / last row
+        <CR> za <Tab>            toggle the section (or the intro)
+        l h                      open / close the section
+        zR zM                    open / close all sections
+        <LeftMouse>              click a header to toggle it
+        q                        close
+
+The keys are listed in the bottom border; in a narrow editor the least
+important entries drop, `q close` stays.
 
 ==============================================================================
 SECTIONS                                              *keymap-helper-sections*
@@ -138,8 +164,9 @@ HIGHLIGHTS                                            *keymap-helper-highlights*
 
 KeymapHelperSection (Type), KeymapHelperGroup (Title), KeymapHelperMode
 (Constant), KeymapHelperKey (Special), KeymapHelperDesc (Comment),
-KeymapHelperIntro
-(Comment), KeymapHelperFooter (Comment), KeymapHelperHintBorder
-(DiagnosticInfo). All linked with default = true.
+KeymapHelperIntro (Comment), KeymapHelperFooter (Comment),
+KeymapHelperIntroLabel (Title), KeymapHelperSelected (CursorLine),
+KeymapHelperDescSelected (Normal), KeymapHelperScope (CursorColumn),
+KeymapHelperHintBorder (DiagnosticInfo). All linked with default = true.
 
  vim:tw=78:ts=8:ft=help:norl:

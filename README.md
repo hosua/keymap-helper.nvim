@@ -19,7 +19,8 @@ keypress or after 6 seconds.
 ## Requirements
 
 - Neovim >= 0.11
-- [popup.nvim](https://github.com/hosua/popup.nvim) (the list and hint windows) and
+- [popup.nvim](https://github.com/hosua/popup.nvim) at commit `e078ff7` or newer (it adds `legend.footer`; an older copy
+  makes `:KeymapHelper` say so instead of opening) for the list and hint windows, and
   [plenary.nvim](https://github.com/nvim-lua/plenary.nvim), both listed as lazy.nvim
   `dependencies`
 - Optional: [opentui.nvim](https://github.com/hosua/opentui.nvim) (private; its `opentui-nvim` binary runs the terminal UI and
@@ -131,10 +132,44 @@ whether each file was found.
 
 ## The legend
 
-The list opens with a "How to read this list" section that resolves your real `<leader>`
-and explains mode letters and key notation. Rows are coloured by role: mode, key, description.
+The list opens with a "How to read this list" section:
+
+- `<leader>` and `<localleader>` show the real values of `vim.g.mapleader` and
+  `vim.g.maplocalleader`, or say that the variable is unset.
+- Mode letters are coloured inside their words: `n`ormal, `i`nsert, `v`isual+select, and so on.
+- Keys use icons where there is one: `⏎` for `<CR>`, `⌫` for `<BS>`, `␣` for `<Space>`,
+  `⇥` for `<Tab>`. Alt is written `<A-x>`.
+- Rows are coloured by role: mode, key, description.
 
 ![The expanded legend](docs/media/intro.png)
+
+### Moving through the list
+
+- `j` and `k` move between the selectable rows. The cursor never rests on the intro or a blank line.
+- The selected row gets a band. Its description stays readable.
+
+![A selected row](docs/media/list-select.png)
+
+- `J` and `K` (also `⇧↓` and `⇧↑`, or `<C-d>` and `<C-u>`) jump to the next or previous
+  section or group header.
+- With the cursor on a header, every row under it gets a subtle background.
+
+![A header selected, with its rows shaded](docs/media/list-scope.png)
+
+- The keys are listed in the bottom border of the window.
+
+### Width and columns
+
+- The window is as wide as its content. `window.max_width` (default 96) caps one column.
+- `window.columns = "auto"` (the default) shows two columns when the editor has room for
+  both. Whole groups go to one column. `1` or `2` forces the layout.
+- The list redraws when the editor is resized.
+
+![Two columns on a wide editor](docs/media/list-two.png)
+
+On a narrow editor the list stays in one column and the legend gets shorter:
+
+![One column on a narrow editor](docs/media/list-one.png)
 
 ## Commands
 
@@ -494,6 +529,9 @@ can flag an entry without the UI knowing about it.
 
 | Key | Action |
 |---|---|
+| `j` `k`, `<Down>` `<Up>` | Next and previous row |
+| `J` `K`, `⇧↓` `⇧↑`, `<C-d>` `<C-u>` | Next and previous header |
+| `gg` `G` | First and last row |
 | `<CR>`, `za`, `<Tab>` | Toggle the section under the cursor |
 | `l` / `h` | Open / close the section under the cursor |
 | `zR` / `zM` | Open / close every section (the intro too) |
@@ -559,7 +597,12 @@ require("keymap-helper").setup {
   modes = { "n", "i", "v", "x", "t" },
   window = {
     title = " Keymaps ",
+    -- Width cap of ONE content column. The window is as wide as its content
+    -- (and its key legend), up to this.
     max_width = 96,
+    -- "auto": two columns when 2 x the content width fits the editor,
+    -- otherwise one. 1 or 2 force it.
+    columns = "auto",
   },
   hint = {
     enabled = true,
@@ -668,6 +711,10 @@ All are linked with `default = true`, so your theme or `nvim_set_hl` overrides t
 | `KeymapHelperDesc` | `Comment` |
 | `KeymapHelperIntro` | `Comment` |
 | `KeymapHelperFooter` | `Comment` |
+| `KeymapHelperIntroLabel` | `Title` |
+| `KeymapHelperSelected` | `CursorLine` |
+| `KeymapHelperDescSelected` | `Normal` |
+| `KeymapHelperScope` | `CursorColumn` |
 | `KeymapHelperHintBorder` | `DiagnosticInfo` |
 
 ## Data on disk
