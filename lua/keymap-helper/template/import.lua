@@ -5,6 +5,7 @@
 --- `require`, local helpers, `for` loops that create maps, a call whose modes
 --- or lhs are variables, an options table we cannot read) stays a `raw`
 --- entry at its original position, so nothing is dropped.
+local items_mod = require "keymap-helper.template.items"
 local schema = require "keymap-helper.template.schema"
 
 local M = {}
@@ -173,6 +174,8 @@ local function read_map(node, src, fns)
   return e
 end
 
+M.read_map = read_map
+
 --- Split a run of comment lines into plain comment pieces and category headers.
 --- @param lines string[] the run's lines
 --- @param first_row integer row (0-based) of the first line
@@ -228,11 +231,12 @@ local function collect_items(root, src, lines, header_pattern)
     end
   end
   for child in root:iter_children() do
-    local sr, _, er = child:range()
+    local sr, _, er, ec = child:range()
     if child:type() == "comment" then
       local last = items[#items]
       if not run and last and last.type == "stmt" and last.e == sr and not last.trail then
         last.trail = node_text(child, src)
+        last.trail_ec = select(4, child:range())
       elseif run and sr == run.e + 1 then
         run.e = er
       else
@@ -241,10 +245,11 @@ local function collect_items(root, src, lines, header_pattern)
       end
     else
       flush_run()
-      local item = { type = "stmt", node = child, s = sr, e = er }
+      local item = { type = "stmt", node = child, s = sr, e = er, ec = ec }
       local last = items[#items]
       if last and last.type == "comment" and last.e == sr - 1 then
         item.lead = last.text
+        item.lead_piece = last
         item.s = last.s
         items[#items] = nil
       end
@@ -255,73 +260,69 @@ local function collect_items(root, src, lines, header_pattern)
   return items
 end
 
---- @param src string the Lua file's text
+--- The items (see items.lua) of a Lua file, in file order.
+--- @param src string
 --- @param opts KeymapHelperImportOpts|nil
---- @return table template
-function M.parse(src, opts)
+--- @return table[]
+function M.items(src, opts)
   opts = opts or {}
   local fns = opts.map_functions or { "map", "vim.keymap.set", "keymap.set" }
   local header_pattern = opts.header_pattern or "^%-%- %[(.-)%]%s*$"
-  local tpl = schema.new(opts.target)
   local root = vim.treesitter.get_string_parser(src, "lua"):parse()[1]:root()
   local lines = vim.split(src, "\n", { plain = true })
-  local items = collect_items(root, src, lines, header_pattern)
+  local out, prev_end = {}, -1
 
-  local keep = not opts.drop_headers and opts.keep_headers ~= false
-  local by_title, current, n = {}, schema.UNCATEGORIZED, 0
-  local preamble_open = true
-  local function next_id()
-    n = n + 1
-    return ("e%03d"):format(n)
-  end
-  local function add_raw(text)
-    if preamble_open then
-      tpl.preamble[#tpl.preamble + 1] = text
-    else
-      tpl.entries[#tpl.entries + 1] = { id = next_id(), kind = "raw", category = current, text = text }
-    end
+  local function add(item, s, e)
+    item.blank = math.max(0, s - prev_end - 1)
+    prev_end = e
+    out[#out + 1] = item
   end
 
-  for _, it in ipairs(items) do
+  for _, it in ipairs(collect_items(root, src, lines, header_pattern)) do
     if it.type == "header" then
-      if keep then
-        preamble_open = false
-        local id = by_title[it.title]
-        if not id then
-          id = schema.slug(it.title)
-          local taken = vim.tbl_filter(function(c)
-            return c.id == id
-          end, tpl.categories)
-          if #taken > 0 then
-            id = id .. "-" .. (#tpl.categories + 1)
-          end
-          by_title[it.title] = id
-          tpl.categories[#tpl.categories + 1] = { id = id, title = it.title }
-        end
-        current = id
-      end
+      local hl = vim.list_slice(lines, it.s + 1, it.e + 1)
+      add({ t = "section", title = it.title, header = items_mod.header_for(hl, it.title) }, it.s, it.e)
     elseif it.type == "comment" then
-      add_raw(it.text)
+      local cl = items_mod.comment_lines(it.text)
+      add(cl and { t = "comment", lines = cl } or { t = "literal", text = it.text }, it.s, it.e)
     else
       local e = read_map(it.node, src, fns)
       if e then
-        preamble_open = false
-        e.id, e.category = next_id(), current
-        e.comment, e.trailing = it.lead, it.trail
-        tpl.entries[#tpl.entries + 1] = e
+        local plain = it.lead and items_mod.comment_lines(it.lead) ~= nil
+        if it.lead and not plain then
+          -- a comment we cannot write back as `-- text` lines stays as Lua above the map
+          add({ t = "literal", text = it.lead }, it.lead_piece.s, it.lead_piece.e)
+        end
+        e.comment = plain and it.lead or nil
+        e.trailing = it.trail
+        add({ t = "map", entry = e }, plain and it.s or (it.lead and it.lead_piece.e + 1 or it.s), it.e)
+        if it.lead and not plain then
+          out[#out].blank = 0
+        end
       else
         local text = node_text(it.node, src)
         if it.lead then
           text = it.lead .. "\n" .. text
         end
         if it.trail then
-          text = text .. " " .. it.trail
+          text = text .. lines[it.e + 1]:sub(it.ec + 1, it.trail_ec)
         end
-        add_raw(text)
+        add({ t = "literal", text = text }, it.s, it.e)
       end
     end
   end
-  return tpl
+  return out
+end
+
+--- @param src string the Lua file's text
+--- @param opts KeymapHelperImportOpts|nil
+--- @return table template
+function M.parse(src, opts)
+  opts = opts or {}
+  return items_mod.to_template(M.items(src, opts), {
+    target = opts.target,
+    drop_headers = opts.drop_headers or opts.keep_headers == false,
+  })
 end
 
 return M
