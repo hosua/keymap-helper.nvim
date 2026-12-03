@@ -125,6 +125,7 @@ end
 --- @return table[]|nil items, string|nil err
 function M.items(src, opts)
   opts = opts or {}
+  src = items_mod.lf(src)
   local import = require "keymap-helper.template.import"
   local fns = vim.deepcopy(opts.map_functions or { "map", "vim.keymap.set", "keymap.set" })
   if not vim.tbl_contains(fns, "map") then
