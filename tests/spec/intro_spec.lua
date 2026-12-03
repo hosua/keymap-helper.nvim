@@ -84,3 +84,48 @@ describe("intro.build", function()
     ok(painted(b, 6)[1]:find("IntroLabel:Keys", 1, true))
   end)
 end)
+
+describe("intro.wrap", function()
+  local built = intro.build(" ", nil)
+
+  it("is the full-width text when the window is wide", function()
+    local lines, spans = intro.wrap(built.rows, 200)
+    eq(built.lines, lines)
+    eq(built.spans, spans)
+  end)
+
+  it("wraps every line to the width, hanging under the label", function()
+    for _, w in ipairs { 60, 48, 40 } do
+      local lines = intro.wrap(built.rows, w)
+      -- the two leader lines are one unit; the window clips them
+      for i = 3, #lines do
+        ok(vim.fn.strdisplaywidth(lines[i]) <= w, w .. ": " .. lines[i])
+      end
+      local text = table.concat(lines, "\n")
+      for _, word in ipairs { "several modes", "insert+command-line", "Backspace", "⇥ Tab" } do
+        ok(text:find(word, 1, true), w .. " lost " .. word)
+      end
+    end
+    local lines = intro.wrap(built.rows, 40)
+    ok(#lines > #built.lines)
+    for i = 3, #lines do
+      -- continuation lines hang under the words, never back at the label
+      ok(not lines[i]:find "^    %S" or lines[i]:find "^    Modes" or lines[i]:find "^    Keys", lines[i])
+    end
+  end)
+
+  it("keeps the spans on the right text after wrapping", function()
+    local lines, spans = intro.wrap(built.rows, 40)
+    local colored = {}
+    for _, s in ipairs(spans) do
+      local text = lines[s.row + 1]:sub(s.col_start + 1, s.col_end)
+      eq(s.col_end <= #lines[s.row + 1], true)
+      if s.hl == "KeymapHelperMode" then
+        colored[#colored + 1] = vim.trim(text)
+      end
+    end
+    for _, letter in ipairs { "n", "i", "v", "s", "o", "t", "c", "x", "!", "n,x" } do
+      ok(vim.tbl_contains(colored, letter), letter)
+    end
+  end)
+end)

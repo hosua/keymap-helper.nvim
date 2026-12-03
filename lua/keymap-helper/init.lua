@@ -36,8 +36,13 @@ function M.track()
 end
 
 --- Open the grouped keymap list.
---- @return integer win
+--- @return integer|nil win nil when popup.nvim is too old (an error is shown)
 function M.show()
+  local supported, why = require("keymap-helper.ui.keys").supported()
+  if not supported then
+    vim.notify(why, vim.log.levels.ERROR)
+    return nil
+  end
   local ui = require "keymap-helper.ui.float"
   local open = ui.focus_list()
   if open then

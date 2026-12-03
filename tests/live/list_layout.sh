@@ -31,13 +31,23 @@ smoke_keys K; cur; chk smoke_expect 'cur=\[  General'
 smoke_keys K; cur; chk smoke_expect 'cur=\[  ▾ Custom'
 smoke_keys gg; cur; chk smoke_expect 'cur=\[  ▾ How to read'
 # Layout per width: two columns put two headers on one line.
-cols2() { smoke_screen | grep -cE '(General|Splits|Custom).*(Reset|LSP|Line display|Git|Navigation)' ; }
+cols2() { smoke_screen | grep -cE '(General|Splits|Custom).*(Telescope|Sessions|Reset|CodeCompanion|DevDocs|Debug)' ; }
 for w in 90 160 220; do
   smoke_resize "$w" 50
   chk smoke_reject 'E[0-9]+:'
   chk smoke_expect 'q close'
   [ -n "${LIVE_DUMP:-}" ] && smoke_screen > "${LIVE_DUMP}/w$w.txt"
-  echo "info  width=$w two-column-lines=$(cols2)"
+  n=$(cols2)
+  echo "info  width=$w two-column-lines=$n"
+  # 90 columns: one column. 160 and 220: two columns (two headers on one line).
+  if [ "$w" = 90 ]; then
+    [ "$n" = 0 ] || { echo "  FAIL  width 90 should be one column (two-column-lines=$n)"; fail=1; }
+  else
+    [ "$n" -gt 0 ] || { echo "  FAIL  width $w should be two columns"; fail=1; }
+  fi
+  # No line runs into the right border: the cell before it is blank, and the intro is not cut.
+  chk smoke_reject '[^ │╮╯─] │$'
+  chk smoke_expect 'several modes'
 done
 smoke_resize 90 50; sleep 1
 smoke_resize 220 50; sleep 1

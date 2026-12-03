@@ -9,17 +9,31 @@ local function blocks(...)
 end
 
 describe("layout.ncols", function()
-  it("is 2 only when two columns and the gutter fit", function()
-    eq(1, layout.ncols("auto", 100, 60, 5))
-    eq(2, layout.ncols("auto", 214, 60, 5))
-    eq(1, layout.ncols("auto", 121, 60, 5))
-    eq(2, layout.ncols("auto", 122, 60, 5))
+  local function o(over)
+    return vim.tbl_extend("force", { avail = 154, content = 96, nblocks = 5, min_col = 58 }, over or {})
+  end
+
+  it("is 2 when each column of the window that will exist keeps its minimum", function()
+    -- the owner's list at 160 columns: content wants 96, window 154 wide -> 76 per column
+    eq(2, layout.ncols("auto", o()))
+    -- at 90 columns: 84 wide -> 41 per column, below the 58 a row needs
+    eq(1, layout.ncols("auto", o { avail = 84 }))
+  end)
+
+  it("counts the legend: a wide legend makes a short list two columns", function()
+    -- content 60 (2 x 60 + 2 = 122) in a 134-wide window: 66 per column
+    eq(2, layout.ncols("auto", o { content = 60, min_width = 134, avail = 154 }))
+    eq(1, layout.ncols("auto", o { content = 60, min_width = 100, avail = 100, min_col = 58 }))
+  end)
+
+  it("accepts a column that fits the whole content even when below the minimum", function()
+    eq(2, layout.ncols("auto", o { content = 30, min_col = 58, avail = 62 }))
   end)
 
   it("honours 1 and 2, and never splits fewer than two blocks", function()
-    eq(1, layout.ncols(1, 500, 60, 5))
-    eq(2, layout.ncols(2, 100, 60, 5))
-    eq(1, layout.ncols("auto", 500, 60, 1))
+    eq(1, layout.ncols(1, o()))
+    eq(2, layout.ncols(2, o { avail = 40 }))
+    eq(1, layout.ncols("auto", o { nblocks = 1 }))
   end)
 end)
 

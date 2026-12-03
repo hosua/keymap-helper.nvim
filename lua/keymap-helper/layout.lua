@@ -4,19 +4,27 @@ local M = {}
 
 M.GUTTER = 2
 
+--- Shortest description kept when a column is squeezed.
+M.MIN_DESC = 24
+
+--- One column or two. Two when each column of the window that will exist
+--- anyway (the content's two columns, or the legend if wider, capped by
+--- `avail`) is wide enough: the whole content, or at least `min_col` (a row
+--- with its description cut to MIN_DESC cells).
 --- @param option "auto"|1|2|nil window.columns
---- @param avail integer widest the window may be (editor columns minus border and margin)
---- @param col_width integer width of one content column
---- @param nblocks integer blocks that can be spread over columns
+--- @param o { avail: integer, content: integer, nblocks: integer, min_col: integer, min_width: integer|nil }
+---   content: width of one column's widest line, capped at max_width
 --- @return 1|2
-function M.ncols(option, avail, col_width, nblocks)
-  if option == 1 or nblocks < 2 then
+function M.ncols(option, o)
+  if option == 1 or o.nblocks < 2 then
     return 1
   end
   if option == 2 then
     return 2
   end
-  return (2 * col_width + M.GUTTER <= avail) and 2 or 1
+  local width = math.min(math.max(2 * o.content + M.GUTTER, o.min_width or 0), o.avail)
+  local col = math.floor((width - M.GUTTER) / 2)
+  return col >= math.min(o.content, o.min_col) and 2 or 1
 end
 
 --- Height of blocks[i..j] in one column. A block's leading blank line is
