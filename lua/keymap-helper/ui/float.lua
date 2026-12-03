@@ -220,14 +220,14 @@ function M.open_list(state, view, opts)
     bind(A[name].keys, A[name].desc, function()
       local id = cursor_section()
       if id then
-        apply({ type = name }, id)
+        apply({ type = name, id = id }, id)
       end
     end)
   end
   for _, name in ipairs { "open_all", "close_all" } do
     bind(A[name].keys, A[name].desc, function()
       local id = cursor_section()
-      apply({ type = name }, id)
+      apply({ type = name, id = id }, id)
     end)
   end
 
