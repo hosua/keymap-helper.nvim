@@ -24,8 +24,8 @@ describe("template schema", function()
 
   it("rejects a version it cannot read", function()
     ok(errors(function(t)
-      t.version = 2
-    end):find("version must be 1", 1, true))
+      t.version = 3
+    end):find("version must be 2", 1, true))
   end)
 
   it("requires the uncategorized category", function()
@@ -97,7 +97,7 @@ describe("template schema", function()
 
   it("does not throw on garbage", function()
     eq({ "template must be a JSON object" }, schema.validate "x")
-    ok(#schema.validate { version = 1, target = 1, preamble = 3, categories = 4, entries = 5 } >= 4)
+    ok(#schema.validate { version = 2, target = 1, preamble = 3, categories = 4, entries = 5 } >= 4)
   end)
 
   it("joins lists of lines in text fields", function()

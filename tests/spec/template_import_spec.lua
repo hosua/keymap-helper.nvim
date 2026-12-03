@@ -77,7 +77,9 @@ describe("template import: raw preservation", function()
     local t = parse(src)
     local texts = vim.list_extend({}, t.preamble)
     for _, e in ipairs(t.entries) do
-      texts[#texts + 1] = e.kind == "raw" and e.text or ("<" .. e.lhs .. ">")
+      texts[#texts + 1] = e.kind == "raw" and e.text
+        or e.kind == "comment" and table.concat(e.lines, "\n")
+        or ("<" .. e.lhs .. ">")
     end
     return texts
   end
@@ -122,7 +124,7 @@ describe("template import: raw preservation", function()
 
   it("keeps local functions and free comments between maps in order", function()
     local src = 'map("n", "a", "b")\n\n-- section note\n\nlocal function f() end\n\nmap("n", "c", "d")'
-    eq({ "<a>", "-- section note", "local function f() end", "<c>" }, raw_of(src))
+    eq({ "<a>", "section note", "local function f() end", "<c>" }, raw_of(src))
   end)
 
   it("keeps a lead and trailing comment on a raw statement", function()
@@ -209,12 +211,11 @@ describe("template import: headers", function()
     eq({ "local map = vim.keymap.set" }, old.preamble)
   end)
 
-  it("regenerates old box headers as the one-line header, same categories", function()
+  it("keeps a box header of any width exactly, same categories", function()
     local box = "-- ┌─────┐\n-- │ General │\n-- └─────┘"
     local t1 = parse(box .. '\nmap("n","a","b")')
     local out = generate.strip_header(generate.render(t1))
-    ok(out:find("-- [General]", 1, true), out)
-    ok(not out:find("┌", 1, true), out)
+    ok(out:find(box, 1, true), out)
     local t2 = parse(out)
     eq(t1.categories, t2.categories)
     eq(t1.entries, t2.entries)

@@ -2,17 +2,27 @@
 --- fields, and validation. Validation never throws and never reads a file, so
 --- generate can refuse a bad template before it touches anything.
 ---
---- Template (version 1):
----   version    1
+--- Template (version 2; version 1 is migrated when it is read):
+---   version    2
 ---   target     path of the generated file, relative to the config root
 ---   preamble   string[]   raw Lua chunks written before the first entry
----   categories { id, title, subtitle? }[]   "uncategorized" must exist
+---   preamble_blank integer[]?  blank lines before each preamble chunk
+---   categories { id, title, subtitle?, header?, blank_before? }[]   "uncategorized" must exist
 ---   entries    entry[]    written in this order
+---
+--- `header` says how a category's header is written: `{ style = "box" }` (the
+--- default, the three-line box), `{ style = "bracket" }` (`-- [Title]`),
+--- `{ style = "none" }` (no header; only honoured at the start of the file) or
+--- `{ lines = string[] }` (these comment lines, exactly). `blank_before` counts
+--- the blank lines above a category header or an entry; when absent the
+--- generator's own spacing applies (see items.default_blank).
 ---
 --- An entry is one of:
 ---   { id, kind = "map", category, modes = string[], lhs, rhs | lua,
----     opts?, opts_raw?, comment?, trailing?, call? }
----   { id, kind = "raw", category, text }
+---     opts?, opts_raw?, comment?, trailing?, call?, blank_before? }
+---   { id, kind = "raw", category, text, blank_before? }
+---   { id, kind = "comment", category, lines = string[], blank_before? }
+---     a standalone comment: the lines are written with a `-- ` prefix, `""` as `--`
 --- `rhs` is a string mapping target. `lua` is Lua source written as-is (a
 --- function or any expression). `opts` holds the typed vim.keymap.set options,
 --- `opts_raw` holds the others as Lua source text, key by key. `comment` is the
@@ -21,7 +31,7 @@
 --- to other tools and are kept but ignored here.
 local M = {}
 
-M.VERSION = 1
+M.VERSION = 2
 M.UNCATEGORIZED = "uncategorized"
 M.DEFAULT_CALL = "map"
 
@@ -58,7 +68,11 @@ local ENTRY_KEYS = {
   trailing = true,
   call = true,
   text = true,
+  lines = true,
+  blank_before = true,
 }
+
+M.HEADER_STYLES = { "box", "bracket", "none" }
 
 --- @param title string
 --- @return string
@@ -74,9 +88,25 @@ function M.new(target)
     version = M.VERSION,
     target = target or "lua/mappings.lua",
     preamble = {},
-    categories = { { id = M.UNCATEGORIZED, title = "Uncategorized" } },
+    categories = { { id = M.UNCATEGORIZED, title = "Uncategorized", header = { style = "none" } } },
     entries = {},
   }
+end
+
+--- Version 1 -> 2: v1 always wrote `-- [Title]` headers, so its categories keep that style.
+--- @param tpl table
+--- @return table copy
+function M.migrate(tpl)
+  local out = vim.deepcopy(tpl)
+  if type(out) == "table" and out.version == 1 then
+    out.version = M.VERSION
+    for _, c in ipairs(type(out.categories) == "table" and out.categories or {}) do
+      if type(c) == "table" and c.header == nil then
+        c.header = { style = "bracket" }
+      end
+    end
+  end
+  return out
 end
 
 local function join(v)
@@ -96,7 +126,7 @@ end
 --- @param tpl table
 --- @return table
 function M.normalize(tpl)
-  local out = vim.deepcopy(tpl)
+  local out = M.migrate(tpl)
   if type(out.preamble) == "table" then
     for i, v in ipairs(out.preamble) do
       out.preamble[i] = join(v)
@@ -114,6 +144,30 @@ function M.normalize(tpl)
     end
   end
   return out
+end
+
+--- @return boolean true for 0, 1, 2 ...
+function M.is_count(v)
+  return type(v) == "number" and v >= 0 and v % 1 == 0
+end
+
+local function check_header(h, at, errs)
+  if type(h) ~= "table" then
+    errs[#errs + 1] = at .. ': header must be an object like { style = "box" } or { lines = [...] }'
+    return
+  end
+  if h.style ~= nil and not vim.tbl_contains(M.HEADER_STYLES, h.style) then
+    errs[#errs + 1] = ("%s: header.style must be one of %s"):format(at, table.concat(M.HEADER_STYLES, ", "))
+  end
+  if h.lines ~= nil then
+    local ok = type(h.lines) == "table" and vim.islist(h.lines) and #h.lines > 0
+    for _, l in ipairs(ok and h.lines or {}) do
+      ok = ok and type(l) == "string" and not l:find "\n"
+    end
+    if not ok then
+      errs[#errs + 1] = at .. ": header.lines must be a non-empty list of one-line strings"
+    end
+  end
 end
 
 local function type_ok(v, types)
@@ -144,14 +198,30 @@ local function check_entry(e, i, cats, seen, errs)
   if not cats[e.category] then
     errs[#errs + 1] = ("%s: category %q is not in categories"):format(at, tostring(e.category))
   end
+  if e.blank_before ~= nil and not M.is_count(e.blank_before) then
+    errs[#errs + 1] = at .. ": blank_before must be a whole number, 0 or more"
+  end
   if e.kind == "raw" then
     if type(e.text) ~= "string" then
       errs[#errs + 1] = at .. ": a raw entry needs `text`"
     end
     return
   end
+  if e.kind == "comment" then
+    if type(e.lines) ~= "table" or not vim.islist(e.lines) or #e.lines == 0 then
+      errs[#errs + 1] = at .. ": a comment entry needs `lines`, a non-empty list of strings"
+    else
+      for _, l in ipairs(e.lines) do
+        if type(l) ~= "string" or l:find "\n" then
+          errs[#errs + 1] = at .. ": every comment line must be a one-line string"
+          break
+        end
+      end
+    end
+    return
+  end
   if e.kind ~= "map" then
-    errs[#errs + 1] = ('%s: kind must be "map" or "raw", got %s'):format(at, vim.inspect(e.kind))
+    errs[#errs + 1] = ('%s: kind must be "map", "raw" or "comment", got %s'):format(at, vim.inspect(e.kind))
     return
   end
   local function e2(msg)
@@ -241,6 +311,17 @@ function M.validate(tpl)
       end
     end
   end
+  if tpl.preamble_blank ~= nil then
+    if type(tpl.preamble_blank) ~= "table" or not vim.islist(tpl.preamble_blank) then
+      errs[#errs + 1] = "preamble_blank must be a list of whole numbers"
+    else
+      for i, n in ipairs(tpl.preamble_blank) do
+        if not M.is_count(n) then
+          errs[#errs + 1] = ("preamble_blank[%d] must be a whole number, 0 or more"):format(i)
+        end
+      end
+    end
+  end
   local cats = {}
   if type(tpl.categories) ~= "table" then
     errs[#errs + 1] = "categories must be a list"
@@ -260,6 +341,12 @@ function M.validate(tpl)
         end
         if c.subtitle ~= nil and (type(c.subtitle) ~= "string" or c.subtitle:find "\n") then
           errs[#errs + 1] = ("%s (%s): subtitle must be a one-line string"):format(at, c.id)
+        end
+        if c.header ~= nil then
+          check_header(c.header, ("%s (%s)"):format(at, c.id), errs)
+        end
+        if c.blank_before ~= nil and not M.is_count(c.blank_before) then
+          errs[#errs + 1] = ("%s (%s): blank_before must be a whole number, 0 or more"):format(at, c.id)
         end
       end
     end

@@ -7,6 +7,7 @@ local ORDER = {
   "version",
   "target",
   "preamble",
+  "preamble_blank",
   "categories",
   "entries",
   "id",
@@ -14,6 +15,8 @@ local ORDER = {
   "category",
   "title",
   "subtitle",
+  "header",
+  "style",
   "modes",
   "lhs",
   "rhs",
@@ -24,6 +27,8 @@ local ORDER = {
   "trailing",
   "call",
   "text",
+  "lines",
+  "blank_before",
   "desc",
   "silent",
   "expr",
@@ -41,11 +46,11 @@ for i, k in ipairs(ORDER) do
 end
 
 -- Keys that always hold a list, so an empty one is written as [] and not {}.
-local LISTS = { preamble = true, categories = true, entries = true, modes = true }
+local LISTS = { preamble = true, preamble_blank = true, categories = true, entries = true, modes = true }
 -- Keys whose string value is written as an array of lines when it has newlines.
 local MULTILINE = { lua = true, comment = true, trailing = true, text = true }
 -- Objects short enough to sit on one line.
-local INLINE = { opts = true, opts_raw = true }
+local INLINE = { opts = true, opts_raw = true, header = true }
 local INLINE_MAX = 100
 
 local function sorted_keys(t)
@@ -90,10 +95,19 @@ local function inline(v, key)
     return "{}"
   end
   for _, k in ipairs(sorted_keys(v)) do
-    if not is_scalar(v[k]) or (type(v[k]) == "string" and v[k]:find("\n", 1, true)) then
-      return nil
+    local x = v[k]
+    if type(x) == "table" and (k == "lines" or INLINE[k]) then
+      x = inline(x, k)
+      if not x then
+        return nil
+      end
+      parts[#parts + 1] = scalar(tostring(k)) .. ": " .. x
+    else
+      if not is_scalar(x) or (type(x) == "string" and x:find("\n", 1, true)) then
+        return nil
+      end
+      parts[#parts + 1] = scalar(tostring(k)) .. ": " .. scalar(x)
     end
-    parts[#parts + 1] = scalar(tostring(k)) .. ": " .. scalar(v[k])
   end
   return "{ " .. table.concat(parts, ", ") .. " }"
 end
