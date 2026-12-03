@@ -134,6 +134,12 @@ whether each file was found.
 The list opens with a "How to read this list" section that resolves your real `<leader>`
 and explains mode letters and key notation. Rows are coloured by role: mode, key, description.
 
+The window is as wide as its content. When the editor has room for two content columns
+(`window.columns = "auto"`), the sections are dealt into two columns, whole groups at a time.
+The cursor stops only on section headers, group titles and keymap rows; `J`/`K` jump between
+headers, and selecting a header lights up everything under it. The keys are listed in the
+bottom border of the window.
+
 ![The expanded legend](docs/media/intro.png)
 
 ## Commands
@@ -559,7 +565,12 @@ require("keymap-helper").setup {
   modes = { "n", "i", "v", "x", "t" },
   window = {
     title = " Keymaps ",
+    -- Width cap of ONE content column. The window is as wide as its content
+    -- (and its key legend), up to this.
     max_width = 96,
+    -- "auto": two columns when 2 x the content width fits the editor,
+    -- otherwise one. 1 or 2 force it.
+    columns = "auto",
   },
   hint = {
     enabled = true,
@@ -668,6 +679,10 @@ All are linked with `default = true`, so your theme or `nvim_set_hl` overrides t
 | `KeymapHelperDesc` | `Comment` |
 | `KeymapHelperIntro` | `Comment` |
 | `KeymapHelperFooter` | `Comment` |
+| `KeymapHelperIntroLabel` | `Title` |
+| `KeymapHelperSelected` | `CursorLine` |
+| `KeymapHelperDescSelected` | `Normal` |
+| `KeymapHelperScope` | `CursorColumn` |
 | `KeymapHelperHintBorder` | `DiagnosticInfo` |
 
 ## Data on disk

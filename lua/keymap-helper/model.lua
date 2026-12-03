@@ -29,7 +29,6 @@ local group = require "keymap-helper.group"
 
 --- @class KeymapHelperState
 --- @field sections KeymapHelperSectionState[]
---- @field footer string
 --- @field intro KeymapHelperIntro|nil
 --- @field intro_collapsed boolean initial fold state of the intro
 
@@ -269,7 +268,6 @@ function M.build(cfg, data, normalize, display, env)
 
   return {
     sections = sections,
-    footer = require("keymap-helper.ui.keys").footer(),
     intro = intro,
     intro_collapsed = intro ~= nil and cfg.intro.collapsed == true,
   }

@@ -1,22 +1,18 @@
 local intro = require "keymap-helper.intro"
 
-local TAIL = {
-  "",
-  "    Modes   n normal · i insert · v visual+select · x visual · s select",
-  "            o operator-pending · t terminal · c command-line",
-  "            n,x = several modes · ! = insert+command-line",
-  "    Keys    <C-x> Ctrl+x · <M-x>/<A-x> Alt+x · <S-x> Shift+x · <CR> Enter · <BS> Backspace",
-}
+local function spans_of(built, row)
+  return vim.tbl_filter(function(s)
+    return s.row == row
+  end, built.spans)
+end
 
-local function head(leader, localleader)
-  return {
-    ("    %-14s %-12s %s"):format("<leader>", leader, "prefix for most custom maps (vim.g.mapleader)"),
-    ("    %-14s %-12s %s"):format(
-      "<localleader>",
-      localleader,
-      "prefix for filetype-local maps (vim.g.maplocalleader)"
-    ),
-  }
+--- "hl:text" for every span on a row, in order.
+local function painted(built, row)
+  local out = {}
+  for _, s in ipairs(spans_of(built, row)) do
+    out[#out + 1] = s.hl:gsub("^KeymapHelper", "") .. ":" .. built.lines[row + 1]:sub(s.col_start + 1, s.col_end)
+  end
+  return out
 end
 
 describe("intro.describe_key", function()
@@ -24,16 +20,16 @@ describe("intro.describe_key", function()
     eq("\\ (default)", intro.describe_key(nil))
   end)
 
-  it("shows space as <Space>", function()
-    eq("<Space>", intro.describe_key " ")
+  it("shows space as the icon and its name", function()
+    eq("␣ (Space)", intro.describe_key " ")
   end)
 
   it("leaves plain keys alone", function()
     eq(",", intro.describe_key ",")
   end)
 
-  it("keytrans special keys", function()
-    eq("<Tab>", intro.describe_key "\t")
+  it("uses the same icons as the rows", function()
+    eq("⇥", intro.describe_key "\t")
   end)
 end)
 
@@ -42,26 +38,49 @@ describe("intro.build", function()
     eq("How to read this list", intro.build(" ", nil).title)
   end)
 
-  it("produces all 7 lines for leader <Space> and no localleader", function()
-    local expected = head("<Space>", "\\ (default)")
-    vim.list_extend(expected, TAIL)
-    eq(7, #expected)
-    eq(expected, intro.build(" ", nil).lines)
+  it("says what is actually set, not what a leader is for", function()
+    local lines = intro.build(" ", nil).lines
+    eq('    <leader>       ␣ (Space)    vim.g.mapleader = " "', lines[1])
+    eq("    <localleader>  \\ (default)  vim.g.maplocalleader is unset", lines[2])
+    for _, l in ipairs(lines) do
+      ok(not l:find("prefix for", 1, true), l)
+    end
   end)
 
-  it("describes custom leader and localleader in the first two lines", function()
-    local lines = intro.build(",", "\\").lines
-    local expected = head(",", "\\")
-    eq(expected[1], lines[1])
-    eq(expected[2], lines[2])
-    eq(7, #lines)
+  it("shows a set localleader and an unset leader", function()
+    local lines = intro.build(nil, ",").lines
+    ok(lines[1]:find("vim.g.mapleader is unset", 1, true), lines[1])
+    ok(lines[2]:find('vim.g.maplocalleader = ","', 1, true), lines[2])
   end)
 
-  it("describes an unset leader as the default", function()
-    local lines = intro.build(nil, nil).lines
-    local expected = head("\\ (default)", "\\ (default)")
-    eq(expected[1], lines[1])
-    eq(expected[2], lines[2])
-    eq(TAIL, { unpack(lines, 3) })
+  it("colours the mode letter as part of the word", function()
+    local b = intro.build(" ", nil)
+    eq({ "IntroLabel:Modes   ", "Mode:n", "Intro:ormal", "Intro: · ", "Mode:i", "Intro:nsert" }, {
+      unpack(painted(b, 3), 1, 6),
+    })
+    ok(b.lines[5]:find("perator-pending", 1, true))
+    local words = table.concat(b.lines, "\n")
+    for _, w in ipairs { "ormal", "nsert", "isual+select", "elect", "perator-pending", "erminal", "ommand-line" } do
+      ok(words:find(w, 1, true), w)
+    end
+  end)
+
+  it("keeps letters that are not part of a word as their own coloured text", function()
+    local b = intro.build(" ", nil)
+    eq({ "Mode:x", "Intro: visual only" }, { unpack(painted(b, 5), 1, 2) })
+    ok(table.concat(painted(b, 5), "|"):find("Mode:!|Intro: insert+command-line", 1, true))
+    ok(table.concat(painted(b, 5), "|"):find("Mode:n,x|Intro: several modes", 1, true))
+  end)
+
+  it("lists Alt only as <A-x> and puts the key tokens in the key group", function()
+    local b = intro.build(" ", nil)
+    local text = table.concat(b.lines, "\n")
+    ok(not text:find("<M-", 1, true))
+    ok(text:find("<A-x> Alt+x", 1, true))
+    local keys = table.concat(painted(b, 6), "|") .. "|" .. table.concat(painted(b, 7), "|")
+    for _, tok in ipairs { "Key:<C-x>", "Key:<A-x>", "Key:<S-x>", "Key:⏎", "Key:⌫", "Key:␣", "Key:⇥" } do
+      ok(keys:find(tok, 1, true), tok)
+    end
+    ok(painted(b, 6)[1]:find("IntroLabel:Keys", 1, true))
   end)
 end)

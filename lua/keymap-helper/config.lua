@@ -53,7 +53,12 @@ M.defaults = {
   modes = { "n", "i", "v", "x", "t" },
   window = {
     title = " Keymaps ",
+    -- Width cap of ONE content column. The window is as wide as its content
+    -- (and its key legend), up to this.
     max_width = 96,
+    -- "auto": two columns when 2 x the content width fits the editor,
+    -- otherwise one. 1 or 2 force it.
+    columns = "auto",
   },
   hint = {
     enabled = true,

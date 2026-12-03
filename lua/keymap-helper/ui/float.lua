@@ -95,24 +95,36 @@ function M.close_list()
   return false
 end
 
---- @param r KeymapHelperRender
---- @param max_width integer
-local function rect_for(r, max_width)
-  return geometry.list(geometry.env(), max_width, #r.lines)
-end
+local NS_SEL = vim.api.nvim_create_namespace "keymap_helper_selection"
 
 --- Scrollable, focused float holding the rendered list. Owns the fold
---- state: every toggle re-renders, repaints and resizes the window.
+--- state and the cursor: every toggle or resize re-renders, repaints and
+--- re-lays-out the window (the width follows the content).
 --- @param state KeymapHelperState
 --- @param view KeymapHelperView
---- @param opts { title: string, max_width: integer }
+--- @param opts { title: string, max_width: integer, columns: "auto"|1|2|nil }
 --- @return integer win, integer buf
 function M.open_list(state, view, opts)
   local render = require "keymap-helper.render"
   local model = require "keymap-helper.model"
-  local r = render.render(state, view)
+  local nav = require "keymap-helper.nav"
+  local keys = require "keymap-helper.ui.keys"
 
-  local rect = rect_for(r, opts.max_width)
+  --- Render for the current editor size.
+  local function compute()
+    local env = geometry.env()
+    local avail = math.max(20, env.columns - 6)
+    local chunks, legend_w = keys.footer(avail)
+    local out = render.render(state, view, {
+      avail = avail,
+      columns = opts.columns,
+      max_width = opts.max_width,
+      min_width = legend_w,
+    })
+    return out, geometry.list(env, out.width, #out.lines), chunks
+  end
+
+  local r, rect, footer = compute()
   -- winhl keeps the list on the theme's own float groups instead of popup's
   -- Popup* links. "EndOfBuffer:" is what style = "minimal" sets itself, and
   -- an explicit winhl replaces it.
@@ -123,81 +135,172 @@ function M.open_list(state, view, opts)
     ns = NS,
     title = opts.title,
     title_pos = "center",
+    footer = footer,
+    footer_pos = "center",
     border = "rounded",
     filetype = "keymap-helper",
     winhl = "EndOfBuffer:",
     -- winfixbuf makes :buffer in the list window an error instead of
-    -- swapping the list's buffer out from under it.
-    wo = { cursorline = true, winfixbuf = true },
+    -- swapping the list's buffer out from under it. The selected row is
+    -- drawn by extmarks (two columns share a line), so no cursorline.
+    wo = { cursorline = false, winfixbuf = true },
   }
   local win, buf = f.win, f.buf
 
-  --- Apply an action, repaint, resize, and park the cursor on `id`'s header.
-  --- @param action KeymapHelperAction
-  --- @param id integer|string|nil section to keep the cursor on
+  local function mark(row, c0, c1, hl, priority)
+    pcall(vim.api.nvim_buf_set_extmark, buf, NS_SEL, row, c0, { end_col = c1, hl_group = hl, priority = priority })
+  end
+
+  --- Entry index under the cursor.
+  local function cursor_index()
+    local pos = vim.api.nvim_win_get_cursor(win)
+    return nav.index_at(r.sel, pos[1] - 1, pos[2])
+  end
+
+  --- Light the selected row, and the whole scope when it is a header.
+  local function highlight()
+    vim.api.nvim_buf_clear_namespace(buf, NS_SEL, 0, -1)
+    local e = r.sel[cursor_index() or 0]
+    if not e then
+      return
+    end
+    for _, range in ipairs(e.scope) do
+      mark(range.row, range.col_start, range.col_end, "KeymapHelperScope", 100)
+    end
+    mark(e.row, e.col, e.col_end, "KeymapHelperSelected", 200)
+    if e.desc_start and e.desc_end > e.desc_start then
+      mark(e.row, e.desc_start, e.desc_end, "KeymapHelperDescSelected", 300)
+    end
+  end
+
+  local function goto_index(i)
+    local e = i and r.sel[i]
+    if e then
+      vim.api.nvim_win_set_cursor(win, { e.row + 1, e.col })
+      highlight()
+    end
+  end
+
+  --- Repaint after a fold or a resize and put the cursor on entry `idx`.
+  --- @param idx integer|nil entry to keep (a relayout keeps reading order)
+  --- @param id integer|string|nil section header to move to instead
+  local function refresh(idx, id)
+    r, rect, footer = compute()
+    float.paint(f, r)
+    float.configure(f, rect, opts.title, footer, { title_pos = "center", footer_pos = "center" })
+    if id ~= nil then
+      local row, col = render.pos_of(r, id)
+      if row then
+        vim.api.nvim_win_set_cursor(win, { row + 1, col })
+      end
+      highlight()
+    else
+      goto_index(math.min(idx or 1, #r.sel))
+    end
+  end
+
   local function apply(action, id)
     view = model.reduce(view, action)
-    r = render.render(state, view)
-    float.paint(f, r)
-    -- The width stays what it was at open and the column follows that width;
-    -- only the height and the row are recomputed.
-    local next_rect = rect_for(r, opts.max_width)
-    next_rect.width = rect.width
-    next_rect.col = math.max(0, math.floor((vim.o.columns - rect.width) / 2))
-    float.configure(f, next_rect, opts.title, nil, { title_pos = "center" })
-    local row = id and render.row_of(r, id) or 0
-    vim.api.nvim_win_set_cursor(win, { math.min(row + 1, #r.lines), 0 })
+    refresh(nil, id)
   end
 
   local function cursor_section()
-    return render.section_at(r, vim.api.nvim_win_get_cursor(win)[1] - 1)
+    local pos = vim.api.nvim_win_get_cursor(win)
+    return render.section_at(r, pos[1] - 1, pos[2])
   end
 
-  local function bind(keys, desc, action_type)
-    for _, key in ipairs(keys) do
-      vim.keymap.set("n", key, function()
-        local id = cursor_section()
-        if id then
-          apply({ type = action_type, id = id }, id)
-        end
-      end, { buffer = buf, nowait = true, silent = true, desc = desc })
+  local function bind(lhs_list, desc, fn)
+    for _, lhs in ipairs(lhs_list) do
+      vim.keymap.set("n", lhs, fn, { buffer = buf, nowait = true, silent = true, desc = desc })
     end
   end
-  local A = require("keymap-helper.ui.keys").ACTIONS
-  bind(A.toggle.keys, A.toggle.desc, "toggle")
-  bind(A.open.keys, A.open.desc, "open")
-  bind(A.close.keys, A.close.desc, "close")
 
-  for name, key in pairs { open_all = "open_all", close_all = "close_all" } do
-    for _, lhs in ipairs(A[name].keys) do
-      vim.keymap.set("n", lhs, function()
-        apply({ type = key }, cursor_section())
-      end, { buffer = buf, nowait = true, silent = true, desc = A[name].desc })
-    end
+  local A = keys.ACTIONS
+  for _, name in ipairs { "toggle", "open", "close" } do
+    bind(A[name].keys, A[name].desc, function()
+      local id = cursor_section()
+      if id then
+        apply({ type = name }, id)
+      end
+    end)
   end
+  for _, name in ipairs { "open_all", "close_all" } do
+    bind(A[name].keys, A[name].desc, function()
+      local id = cursor_section()
+      apply({ type = name }, id)
+    end)
+  end
+
+  -- Moves: j/k step through the selectable rows only; J/K jump header to header.
+  bind({ "j", "<Down>" }, A.move.desc, function()
+    goto_index(nav.step(r.sel, cursor_index() or 1, vim.v.count1))
+  end)
+  bind({ "k", "<Up>" }, A.move.desc, function()
+    goto_index(nav.step(r.sel, cursor_index() or 1, -vim.v.count1))
+  end)
+  bind({ "J", "<S-Down>", "<C-d>" }, A.header.desc, function()
+    goto_index(nav.next_header(r.sel, cursor_index() or 1))
+  end)
+  bind({ "K", "<S-Up>", "<C-u>" }, A.header.desc, function()
+    goto_index(nav.prev_header(r.sel, cursor_index() or 1))
+  end)
+  bind({ "gg" }, A.ends.desc, function()
+    goto_index(nav.first(r.sel))
+  end)
+  bind({ "G" }, A.ends.desc, function()
+    goto_index(nav.last(r.sel))
+  end)
 
   vim.keymap.set("n", "<LeftMouse>", function()
     local pos = vim.fn.getmousepos()
     if pos.winid == win then
-      for _, region in ipairs(r.regions) do
-        if region.kind == "section" and region.row == pos.line - 1 then
-          apply({ type = "toggle", id = region.id }, region.id)
-          return
-        end
+      local id = render.header_at(r, pos.line, pos.column)
+      if id ~= nil then
+        apply({ type = "toggle", id = id }, id)
+        return
       end
     end
     -- Anything but a header click (including a click in another window,
     -- since this map is live whenever the list buffer is current) gets the
     -- built-in behaviour; "n" keeps this map from catching it again.
     vim.api.nvim_feedkeys(vim.keycode "<LeftMouse>", "n", false)
-  end, { buffer = buf, nowait = true, silent = true, desc = "toggle section / click" })
+  end, { buffer = buf, nowait = true, silent = true, desc = A.click.desc })
 
-  for _, key in ipairs(A.quit.keys) do
-    vim.keymap.set("n", key, function()
-      M.close_list()
-    end, { buffer = buf, nowait = true, silent = true, desc = A.quit.desc })
-  end
+  bind(A.quit.keys, A.quit.desc, function()
+    M.close_list()
+  end)
 
+  -- Any other motion (a count, a click, a search) lands on the nearest
+  -- selectable row, so the cursor never rests on blank or intro text.
+  local last_row = 0
+  vim.api.nvim_create_autocmd("CursorMoved", {
+    buffer = buf,
+    callback = function()
+      local pos = vim.api.nvim_win_get_cursor(win)
+      local row = pos[1] - 1
+      local on_entry = false
+      for _, e in ipairs(r.sel) do
+        if e.row == row then
+          on_entry = true
+          break
+        end
+      end
+      if not on_entry then
+        local i = nav.snap(r.sel, row, row - last_row)
+        if i then
+          return goto_index(i)
+        end
+      end
+      last_row = row
+      highlight()
+    end,
+  })
+
+  float.on_resize(f, function()
+    refresh(cursor_index())
+  end)
+
+  goto_index(1)
   current = { win = win, buf = buf }
   make_modal(win, buf)
   return win, buf
