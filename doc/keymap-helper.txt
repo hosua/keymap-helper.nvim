@@ -104,8 +104,13 @@ require("keymap-helper").setup({opts})                *keymap-helper.setup()*
 ==============================================================================
 LIST                                                  *keymap-helper-list*
 
-The list is one column, or two when the editor has room (`window.columns`).
-The cursor stops on section headers, group titles and keymap rows only.
+The list is one column, or two when the editor has room (`window.columns`:
+"auto", 1 or 2). The width fits the content; `max_width` caps one column.
+It redraws when the editor is resized. The cursor stops on section headers,
+group titles and keymap rows only. Rows show ⏎ ⌫ ␣ ⇥ for <CR> <BS> <Space>
+<Tab>. With the cursor on a header, its rows get a subtle background.
+Needs popup.nvim e078ff7 or newer (legend.footer); an older copy gets an
+error message instead of the list.
 
         j k / <Down> <Up>        next / previous row
         J K / <S-Down> <S-Up>    next / previous header (K on a row: its header)
