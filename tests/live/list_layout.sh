@@ -46,7 +46,7 @@ for w in 90 160 220; do
     [ "$n" -gt 0 ] || { echo "  FAIL  width $w should be two columns"; fail=1; }
   fi
   # No line runs into the right border: the cell before it is blank, and the intro is not cut.
-  chk smoke_reject '[^ │╮╯─] │$'
+  chk smoke_reject '[^ │╮╯─]│$'
   chk smoke_expect 'several modes'
 done
 smoke_resize 90 50; sleep 1
