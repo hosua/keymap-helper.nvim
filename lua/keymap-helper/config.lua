@@ -60,6 +60,12 @@ M.defaults = {
     -- otherwise one. 1 or 2 force it.
     columns = "auto",
   },
+  ui = {
+    -- Least WCAG contrast ratio (1 to 21) the muted text (descriptions, intro,
+    -- legend) must have against the float's background. Below it the colour is
+    -- blended toward Normal until it passes. false or 0 keeps the plain Comment link.
+    min_contrast = 4.5,
+  },
   hint = {
     enabled = true,
     -- `{key}` becomes the key you mapped to :KeymapHelper, or the command itself.
@@ -156,6 +162,9 @@ local function validate(cfg)
   vim.validate("template.path", cfg.template.path, "string")
   vim.validate("template.target", cfg.template.target, "string")
   vim.validate("template.backups", cfg.template.backups, "boolean")
+  vim.validate("ui.min_contrast", cfg.ui.min_contrast, function(v)
+    return v == false or (type(v) == "number" and v >= 0 and v <= 21)
+  end, "a number from 0 to 21, or false")
   vim.validate("hint.message", cfg.hint.message, "string")
   vim.validate("hint.position", cfg.hint.position, function(v)
     return v == "center" or v == "bottom_right"

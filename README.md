@@ -655,6 +655,12 @@ require("keymap-helper").setup {
     -- otherwise one. 1 or 2 force it.
     columns = "auto",
   },
+  ui = {
+    -- Least WCAG contrast ratio (1 to 21) the muted text (descriptions, intro,
+    -- legend) must have against the float's background. Below it the colour is
+    -- blended toward Normal until it passes. false or 0 keeps the plain Comment link.
+    min_contrast = 4.5,
+  },
   hint = {
     enabled = true,
     -- `{key}` becomes the key you mapped to :KeymapHelper, or the command itself.
@@ -767,6 +773,15 @@ All are linked with `default = true`, so your theme or `nvim_set_hl` overrides t
 | `KeymapHelperDescSelected` | `Normal` |
 | `KeymapHelperScope` | `CursorColumn` |
 | `KeymapHelperHintBorder` | `DiagnosticInfo` |
+
+- Many dark themes (NvChad's base46 catppuccin, onedark, ...) set `Comment` too dim to read on the
+  float. `KeymapHelperDesc`, `KeymapHelperIntro` and `KeymapHelperFooter` therefore keep the
+  `Comment` link only while it has a contrast ratio of at least `ui.min_contrast` (default 4.5, WCAG AA)
+  against the float's background (`NormalFloat`, then `Normal`; black or white by `'background'` when
+  both are transparent). Otherwise they get `Comment`'s colour blended toward `Normal`'s, no further
+  than needed. It is recomputed on every open, so theme switches are followed.
+- Set `ui.min_contrast = false` (or `0`) to keep the plain link.
+- A group you define yourself (`:hi KeymapHelperDesc ...` or `:hi link`) is never touched.
 
 ## Data on disk
 

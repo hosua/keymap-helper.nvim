@@ -44,7 +44,7 @@ variant_of() {
     custom | intro | health | nvchad-submenu | fold-keys | commands | list-one | list-select | list-scope | list-two) echo custom ;;
     one-section | group-by | undocumented | hint-corner) echo "$1" ;;
     import-confirm) echo import ;;
-    hint) echo default ;;
+    hint | desc-contrast-before | desc-contrast-after) echo default ;;
     *) echo "unknown shot: $1 (known: ${DEFAULT_SHOTS[*]})" >&2; return 2 ;;
   esac
 }
