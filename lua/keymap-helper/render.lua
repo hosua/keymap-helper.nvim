@@ -155,24 +155,32 @@ function M.render(state, view, opts)
     return cell("blank", "", nil, { sec = sec, grp = grp })
   end
 
-  -- Intro: full width, folds like a section (id "intro").
-  local top = {}
-  if state.intro then
-    local folded = folded_of("intro", state.intro_collapsed == true)
+  -- Intro: full width, folds like a section (id "intro"). Its text wraps to
+  -- the window width (state.intro.rows), so it is built again once that is known.
+  local intro_folded = state.intro and folded_of("intro", state.intro_collapsed == true)
+  local function make_top(wrap_width)
+    local top = {}
+    if not state.intro then
+      return top
+    end
     top[#top + 1] = header_cell(
       "section",
-      ("  %s %s"):format(folded and M.CHEVRON_CLOSED or M.CHEVRON_OPEN, state.intro.title),
+      ("  %s %s"):format(intro_folded and M.CHEVRON_CLOSED or M.CHEVRON_OPEN, state.intro.title),
       "KeymapHelperSection",
       "intro"
     )
     top[1].region = "intro"
-    if not folded then
-      local by_row = {}
-      for _, s in ipairs(state.intro.spans or {}) do
-        by_row[s.row] = by_row[s.row] or {}
-        table.insert(by_row[s.row], { c0 = s.col_start, c1 = s.col_end, hl = s.hl })
+    if not intro_folded then
+      local lines, ispans = state.intro.lines, state.intro.spans or {}
+      if wrap_width and state.intro.rows then
+        lines, ispans = require("keymap-helper.intro").wrap(state.intro.rows, wrap_width)
       end
-      for i, line in ipairs(state.intro.lines) do
+      local by_row = {}
+      for _, sp in ipairs(ispans) do
+        by_row[sp.row] = by_row[sp.row] or {}
+        table.insert(by_row[sp.row], { c0 = sp.col_start, c1 = sp.col_end, hl = sp.hl })
+      end
+      for i, line in ipairs(lines) do
         local spans = by_row[i - 1]
         if not spans and line ~= "" then
           spans = { { c0 = 0, c1 = #line, hl = "KeymapHelperIntro" } }
@@ -181,7 +189,9 @@ function M.render(state, view, opts)
       end
     end
     top[#top + 1] = blank()
+    return top
   end
+  local top = make_top(nil)
 
   -- Blocks: what may move to the other column whole.
   local blocks = {}
@@ -219,18 +229,25 @@ function M.render(state, view, opts)
 
   -- Widths and column count.
   local content, intro_w = 0, 0
+  -- Every line keeps one cell of padding before the border (the +1).
   for _, c in ipairs(top) do
-    intro_w = math.max(intro_w, dw(c.text))
+    intro_w = math.max(intro_w, dw(c.text) + 1)
   end
   for _, b in ipairs(blocks) do
     for _, c in ipairs(b.cells) do
-      content = math.max(content, dw(c.text))
+      content = math.max(content, dw(c.text) + 1)
     end
   end
   content = math.max(content, 20)
   local max_width = opts.max_width or 96
   local avail = opts.avail or math.huge
-  local ncols = layout.ncols(opts.columns or (opts.avail and "auto" or 1), avail, math.min(content, max_width), #blocks)
+  local ncols = layout.ncols(opts.columns or (opts.avail and "auto" or 1), {
+    avail = avail,
+    content = math.min(content, max_width),
+    nblocks = #blocks,
+    min_col = M.ROW_INDENT + M.MODE_WIDTH + 1 + lhs_w + 1 + layout.MIN_DESC + 1,
+    min_width = opts.min_width,
+  })
   local width, col_w = layout.widths {
     ncols = ncols,
     content = content,
@@ -240,10 +257,12 @@ function M.render(state, view, opts)
     min_width = opts.min_width,
   }
 
+  top = make_top(width - 1)
+
   -- Place cells on lines.
   local lines, spans, regions, placed = {}, {}, {}, {}
   local function emit(c, row, offset, cell_w)
-    local text, cspans = clip(c, cell_w)
+    local text, cspans = clip(c, cell_w - 1)
     local padded = pad(text, cell_w)
     c.row, c.c0, c.c1 = row, offset, offset + #padded
     for _, s in ipairs(cspans) do

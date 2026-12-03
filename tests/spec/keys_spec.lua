@@ -74,3 +74,65 @@ describe("list keys", function()
     eq(expected, bound)
   end)
 end)
+
+describe("popup.nvim feature check", function()
+  local function with_legend(stub, fn)
+    local saved = package.loaded["popup.legend"]
+    package.loaded["popup.legend"] = stub
+    local ok_, err = pcall(fn)
+    package.loaded["popup.legend"] = saved
+    assert(ok_, err)
+  end
+
+  it("is supported with the installed popup.nvim", function()
+    eq(true, (keys.supported()))
+  end)
+
+  it("says popup.nvim is too old when legend.footer is missing", function()
+    with_legend({ rows = function() end }, function()
+      local ok_, msg = keys.supported()
+      eq(false, ok_)
+      ok(msg:find("popup.nvim is too old, update it", 1, true), msg)
+      ok(msg:find("legend.footer", 1, true), msg)
+      ok(msg:find("e078ff7", 1, true), msg)
+    end)
+  end)
+
+  it(":KeymapHelper notifies instead of raising, and opens nothing", function()
+    with_legend({ rows = function() end }, function()
+      local seen
+      local notify = vim.notify
+      vim.notify = function(msg, level)
+        seen = { msg, level }
+      end
+      local win = require("keymap-helper").show()
+      vim.notify = notify
+      eq(nil, win)
+      eq(vim.log.levels.ERROR, seen[2])
+      ok(seen[1]:find("too old", 1, true))
+    end)
+  end)
+
+  it(":checkhealth reports the same message", function()
+    with_legend({}, function()
+      local errors = {}
+      local health = vim.health
+      vim.health = vim.tbl_extend("force", health, {
+        error = function(msg)
+          errors[#errors + 1] = msg
+        end,
+      })
+      pcall(require("keymap-helper.health").check)
+      vim.health = health
+      ok(
+        vim.tbl_contains(
+          vim.tbl_map(function(m)
+            return m:find("popup.nvim is too old", 1, true) ~= nil
+          end, errors),
+          true
+        ),
+        vim.inspect(errors)
+      )
+    end)
+  end)
+end)

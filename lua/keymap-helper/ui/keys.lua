@@ -83,6 +83,19 @@ local function entries(compact)
   return out
 end
 
+--- Minimum popup.nvim: the first release with `popup.legend.footer`.
+M.MIN_POPUP = "popup.nvim >= e078ff7 (needs popup.legend.footer)"
+
+--- Whether the installed popup.nvim has what the legend needs.
+--- @return boolean ok, string|nil message
+function M.supported()
+  local ok, legend = pcall(require, "popup.legend")
+  if ok and type(legend) == "table" and type(legend.footer) == "function" then
+    return true
+  end
+  return false, "keymap-helper: popup.nvim is too old, update it (needs legend.footer, " .. M.MIN_POPUP .. ")"
+end
+
 local function width_of(list)
   local _, w = require("popup.legend").footer(list)
   return w

@@ -17,6 +17,12 @@ function M.check()
       { "add `hosua/popup.nvim` (and `nvim-lua/plenary.nvim`) to the plugin's dependencies" }
     )
   end
+  local supported, why = require("keymap-helper.ui.keys").supported()
+  if supported then
+    h.ok "popup.nvim has legend.footer"
+  else
+    h.error((why:gsub("^keymap%-helper: ", "")), { "update popup.nvim: `:Lazy update popup.nvim`" })
+  end
   if pcall(require, "opentui") then
     h.ok "opentui.nvim found (runs :KeymapHelper edit)"
     -- The binary, popup.nvim version, bun and the bundled modules are opentui's own checks.

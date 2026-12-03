@@ -57,10 +57,10 @@ describe("render", function()
   end)
 
   it("fits the width to the content, one column by default", function()
-    eq(35, r.width)
+    eq(36, r.width)
     eq(1, r.ncols)
     for _, l in ipairs(r.lines) do
-      eq(35, vim.fn.strdisplaywidth(l))
+      eq(36, vim.fn.strdisplaywidth(l))
     end
   end)
 
@@ -443,5 +443,70 @@ describe("render in two columns", function()
     eq("  ▾ How to read this list", trimmed(r.lines)[1])
     eq(0, r.sel[1].col)
     ok(r.width >= vim.fn.strdisplaywidth(intro.lines[1]))
+  end)
+end)
+
+describe("render at narrow widths", function()
+  local intro = require("keymap-helper.intro").build(" ", nil)
+  local long = ("an unreasonably long description of what this key does in the editor"):rep(1)
+  local state = {
+    intro = intro,
+    sections = {
+      {
+        id = 1,
+        title = "S",
+        count = 2,
+        groups = {
+          { rows = { { modes = "n", lhs = "gx", desc = long }, { modes = "n", lhs = "gy", desc = "short" } } },
+        },
+      },
+    },
+  }
+  local r = render.render(state, nil, { avail = 54, columns = 1, max_width = 96 })
+
+  it("wraps the intro to the window and keeps one cell before the border", function()
+    eq(54, r.width)
+    for i, l in ipairs(r.lines) do
+      eq(54, vim.fn.strdisplaywidth(l))
+      ok(l:sub(-1) == " ", "row " .. i .. " reaches the border")
+    end
+    local text = table.concat(r.lines, "\n")
+    ok(text:find("several modes", 1, true))
+  end)
+
+  it("truncates a long description with an ellipsis and keeps the spans inside the line", function()
+    local row
+    for i, l in ipairs(r.lines) do
+      if l:find("gx", 1, true) then
+        row = i - 1
+      end
+    end
+    local line = r.lines[row + 1]
+    ok(vim.trim(line):sub(-3) == "…", line)
+    for _, s in ipairs(r.spans) do
+      ok(s.col_end <= #line or s.row ~= row, "span past the line")
+    end
+    local desc = vim.tbl_filter(function(s)
+      return s.row == row and s.hl == "KeymapHelperDesc"
+    end, r.spans)[1]
+    eq(#line:gsub("%s+$", ""), desc.col_end)
+  end)
+
+  it("lets a two-column list cut descriptions", function()
+    local rows = {}
+    for i = 1, 6 do
+      rows[i] = { modes = "n", lhs = "<leader>x" .. i, desc = long }
+    end
+    local two = render.render({
+      sections = {
+        { id = 1, title = "A", count = 6, groups = { { title = "g", rows = rows } } },
+        { id = 2, title = "B", count = 6, groups = { { title = "g", rows = rows } } },
+      },
+    }, nil, { avail = 120, columns = "auto", min_width = 100 })
+    eq(2, two.ncols)
+    ok(two.width <= 120)
+    for _, l in ipairs(two.lines) do
+      ok(vim.fn.strdisplaywidth(l) <= two.width)
+    end
   end)
 end)

@@ -19,7 +19,8 @@ keypress or after 6 seconds.
 ## Requirements
 
 - Neovim >= 0.11
-- [popup.nvim](https://github.com/hosua/popup.nvim) (the list and hint windows) and
+- [popup.nvim](https://github.com/hosua/popup.nvim) at commit `e078ff7` or newer (it adds `legend.footer`; an older copy
+  makes `:KeymapHelper` say so instead of opening) for the list and hint windows, and
   [plenary.nvim](https://github.com/nvim-lua/plenary.nvim), both listed as lazy.nvim
   `dependencies`
 - Optional: [opentui.nvim](https://github.com/hosua/opentui.nvim) (private; its `opentui-nvim` binary runs the terminal UI and

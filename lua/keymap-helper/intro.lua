@@ -47,9 +47,10 @@ local function word(letter, rest)
   return { { letter, MODE }, { rest, TEXT } }
 end
 
-local SEP = { " · ", TEXT }
+local SEP = { " · ", TEXT, true }
 
---- Words joined with " · " into a flat segment list.
+--- Words joined with " · " into a flat segment list. Separators are flagged
+--- (third field), so a row can wrap between words but never inside one.
 local function joined(items)
   local segs = {}
   for i, item in ipairs(items) do
@@ -61,36 +62,90 @@ local function joined(items)
   return segs
 end
 
+--- Lines and spans for `rows` wrapped to `width` cells. A row is
+--- `{ segs, hang }`: segments (separators flagged) and the indent of its
+--- continuation lines, which hangs under the label.
+--- @param rows { [1]: table[], hang: integer }[]
+--- @param width integer
+--- @return string[] lines, table[] spans
+function M.wrap(rows, width)
+  local lines, spans = {}, {}
+  local function emit(segs)
+    local line, sp = compose(#lines, segs)
+    lines[#lines + 1] = #segs == 0 and "" or line
+    vim.list_extend(spans, sp)
+  end
+  for _, row in ipairs(rows) do
+    local segs = row[1]
+    local items, cur = {}, {}
+    for _, seg in ipairs(segs) do
+      if seg[3] then
+        items[#items + 1] = cur
+        cur = {}
+      else
+        cur[#cur + 1] = seg
+      end
+    end
+    items[#items + 1] = cur
+    local hang = { (" "):rep(row.hang or 0) }
+    local line_segs, line_w = {}, 0
+    for i, item in ipairs(items) do
+      local w = 0
+      for _, seg in ipairs(item) do
+        w = w + vim.fn.strdisplaywidth(seg[1])
+      end
+      if i > 1 and #line_segs > 0 and #INDENT + line_w + vim.fn.strdisplaywidth(SEP[1]) + w > width then
+        -- the separator is dropped at the break; the next line hangs under the label
+        emit(line_segs)
+        line_segs, line_w = { hang }, row.hang or 0
+      elseif i > 1 then
+        vim.list_extend(line_segs, { SEP })
+        line_w = line_w + vim.fn.strdisplaywidth(SEP[1])
+      end
+      vim.list_extend(line_segs, item)
+      line_w = line_w + w
+    end
+    emit(line_segs)
+  end
+  return lines, spans
+end
+
 --- @class KeymapHelperIntro
 --- @field title string
---- @field lines string[]
+--- @field lines string[] at full width
 --- @field spans table[] row is an index into `lines`, 0-based
+--- @field rows table[] what `wrap` re-flows for a narrower window
 
 --- @param mapleader string|nil
 --- @param maplocalleader string|nil
 --- @return KeymapHelperIntro
 function M.build(mapleader, maplocalleader)
   local rows = {}
+  local function add(segs, hang)
+    rows[#rows + 1] = { segs, hang = hang }
+  end
   local function leader(name, value, var)
     local set = value ~= nil
-    return {
+    add {
       { pad(name, 14) .. " ", KEY },
       { pad(M.describe_key(value), 12) .. " ", MODE },
       { set and ("vim.g.%s = %s"):format(var, vim.inspect(value)) or ("vim.g.%s is unset"):format(var), "Comment" },
     }
   end
-  rows[#rows + 1] = leader("<leader>", mapleader, "mapleader")
-  rows[#rows + 1] = leader("<localleader>", maplocalleader, "maplocalleader")
-  rows[#rows + 1] = {}
+  leader("<leader>", mapleader, "mapleader")
+  leader("<localleader>", maplocalleader, "maplocalleader")
+  add {}
 
   local label_pad = ("Modes"):len() + 3
   local function labelled(label, segs)
     local out = { { pad(label, label_pad), LABEL } }
-    return vim.list_extend(out, segs)
+    add(vim.list_extend(out, segs), label_pad)
   end
-  local blank_label = { (" "):rep(label_pad) }
+  local function more(segs)
+    add(vim.list_extend({ { (" "):rep(label_pad) } }, segs), label_pad)
+  end
 
-  rows[#rows + 1] = labelled(
+  labelled(
     "Modes",
     joined {
       word("n", "ormal"),
@@ -99,23 +154,17 @@ function M.build(mapleader, maplocalleader)
       word("s", "elect"),
     }
   )
-  rows[#rows + 1] = vim.list_extend(
-    { blank_label },
-    joined {
-      word("o", "perator-pending"),
-      word("t", "erminal"),
-      word("c", "ommand-line"),
-    }
-  )
-  rows[#rows + 1] = vim.list_extend(
-    { blank_label },
-    joined {
-      { { "x", MODE }, { " visual only", TEXT } },
-      { { "!", MODE }, { " insert+command-line", TEXT } },
-      { { "n,x", MODE }, { " several modes", TEXT } },
-    }
-  )
-  rows[#rows + 1] = labelled(
+  more(joined {
+    word("o", "perator-pending"),
+    word("t", "erminal"),
+    word("c", "ommand-line"),
+  })
+  more(joined {
+    { { "x", MODE }, { " visual only", TEXT } },
+    { { "!", MODE }, { " insert+command-line", TEXT } },
+    { { "n,x", MODE }, { " several modes", TEXT } },
+  })
+  labelled(
     "Keys",
     joined {
       { { "<C-x>", KEY }, { " Ctrl+x", TEXT } },
@@ -123,23 +172,15 @@ function M.build(mapleader, maplocalleader)
       { { "<S-x>", KEY }, { " Shift+x", TEXT } },
     }
   )
-  rows[#rows + 1] = vim.list_extend(
-    { blank_label },
-    joined {
-      { { "⏎", KEY }, { " Enter", TEXT } },
-      { { "⌫", KEY }, { " Backspace", TEXT } },
-      { { "␣", KEY }, { " Space", TEXT } },
-      { { "⇥", KEY }, { " Tab", TEXT } },
-    }
-  )
+  more(joined {
+    { { "⏎", KEY }, { " Enter", TEXT } },
+    { { "⌫", KEY }, { " Backspace", TEXT } },
+    { { "␣", KEY }, { " Space", TEXT } },
+    { { "⇥", KEY }, { " Tab", TEXT } },
+  })
 
-  local lines, spans = {}, {}
-  for i, segs in ipairs(rows) do
-    local line, sp = compose(i - 1, segs)
-    lines[i] = #segs == 0 and "" or line
-    vim.list_extend(spans, sp)
-  end
-  return { title = M.TITLE, lines = lines, spans = spans }
+  local lines, spans = M.wrap(rows, math.huge)
+  return { title = M.TITLE, lines = lines, spans = spans, rows = rows }
 end
 
 return M
