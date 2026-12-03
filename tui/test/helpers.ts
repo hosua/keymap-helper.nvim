@@ -11,6 +11,10 @@ export function raw(id: string, text: string, category = "uncategorized"): Entry
   return { id, kind: "raw", category, text };
 }
 
+export function comment(id: string, lines: string[], category = "uncategorized"): Entry {
+  return { id, kind: "comment", category, lines };
+}
+
 export function doc(entries: Entry[], extraCats: string[] = []): Doc {
   return {
     categories: [

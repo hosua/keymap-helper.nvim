@@ -163,7 +163,6 @@ function M.items(src, opts)
     elseif not started and ctype == "variable_declaration" and node_text(child, src) == M.PROLOGUE then
       started, prev_end = true, er
     else
-      started = true
       prev_end = prev_end or -1
       local text = node_text(child, src)
       local name = ctype == "function_call" and child:field("name")[1] and node_text(child:field("name")[1], src)
