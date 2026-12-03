@@ -45,8 +45,18 @@ describe("template generate", function()
     eq("local x = 1\n", generate.strip_header "local x = 1\n")
   end)
 
-  it("writes the header as one plain ASCII line", function()
-    local h = generate.box "General"
+  it("writes the default header as a three-line box", function()
+    local lines = vim.split(generate.box "General", "\n")
+    eq(3, #lines)
+    eq("-- ┌" .. ("─"):rep(75) .. "┐", lines[1])
+    eq("-- │ General" .. (" "):rep(75 - 2 - 7) .. " │", lines[2])
+    eq("-- └" .. ("─"):rep(75) .. "┘", lines[3])
+    -- group_by = "header" finds it through the box pattern
+    eq("General", lines[2]:match(require("keymap-helper.scan").LEGACY_BOX))
+  end)
+
+  it("writes the bracket header as one plain ASCII line", function()
+    local h = generate.box("General", nil, { style = "bracket" })
     eq("-- [General]", h)
     ok(not h:find "[\128-\255]", "header must be ASCII")
     -- group_by = "header" must find it with the default pattern.
@@ -54,7 +64,7 @@ describe("template generate", function()
   end)
 
   it("puts the subtitle on the next comment line", function()
-    eq("-- [General]\n-- keys everyone uses", generate.box("General", "keys everyone uses"))
+    eq("-- [General]\n-- keys everyone uses", generate.box("General", "keys everyone uses", { style = "bracket" }))
   end)
 
   it("writes all the typed options in a fixed order", function()
