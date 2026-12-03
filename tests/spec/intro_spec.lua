@@ -129,3 +129,22 @@ describe("intro.wrap", function()
     end
   end)
 end)
+
+describe("intro highlight groups", function()
+  it("uses only guarded muted groups or the plugin's own groups, never a built-in", function()
+    local highlights = require "keymap-helper.highlights"
+    local allowed = {}
+    for _, g in ipairs(highlights.MUTED) do
+      allowed[g] = true
+    end
+    for _, g in ipairs { "KeymapHelperIntroLabel", "KeymapHelperKey", "KeymapHelperMode" } do
+      allowed[g] = true
+    end
+    for _, args in ipairs { { nil, nil }, { " ", "," }, { "\\", nil } } do
+      local built = intro.build(args[1], args[2])
+      for _, s in ipairs(built.spans) do
+        ok(allowed[s.hl] == true, "unguarded group in intro: " .. tostring(s.hl))
+      end
+    end
+  end)
+end)
