@@ -14,6 +14,13 @@ local schema = require "keymap-helper.template.schema"
 
 local M = {}
 
+--- `\r\n` and a lone `\r` become `\n`, so headers are recognised and the output never mixes line endings.
+--- @param text string
+--- @return string
+function M.lf(text)
+  return (text:gsub("\r\n?", "\n"))
+end
+
 --- Does a map sit tight against its neighbour: no comment and one line.
 local function tight(item)
   local e = item.entry

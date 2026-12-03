@@ -66,7 +66,7 @@ function M.load(path)
   if not text then
     return nil, ("no template at %s (run :KeymapHelper import)"):format(path)
   end
-  local tpl, err = json.decode(text)
+  local tpl, err = json.decode(require("keymap-helper.template.items").lf(text))
   if not tpl then
     return nil, ("%s is not valid JSON: %s"):format(path, err)
   end
@@ -430,7 +430,7 @@ function M.convert(from, to, text, opts)
   local cfg = require("keymap-helper.config").get()
   local tpl, err
   if from == "json" then
-    local decoded, derr = json.decode(text)
+    local decoded, derr = json.decode(require("keymap-helper.template.items").lf(text))
     if not decoded then
       return nil, "the input is not valid JSON: " .. derr
     end

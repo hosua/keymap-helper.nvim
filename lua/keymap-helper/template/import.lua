@@ -199,10 +199,14 @@ local function split_run(lines, first_row, header_pattern)
   end
   local i = 1
   while i <= #lines do
-    local title = is_top(lines[i]) and is_bottom(lines[i + 2]) and lines[i + 1]:match(box)
+    -- an empty or blank title is not a header: those lines stay a comment
+    local function named(t)
+      return t ~= nil and vim.trim(t) ~= "" and t or nil
+    end
+    local title = named(is_top(lines[i]) and is_bottom(lines[i + 2]) and lines[i + 1]:match(box) or nil)
     local width = 3
     if not title then
-      title, width = lines[i]:match(header_pattern), 1
+      title, width = named(lines[i]:match(header_pattern)), 1
     end
     if title then
       flush(i - 1)
@@ -266,6 +270,7 @@ end
 --- @return table[]
 function M.items(src, opts)
   opts = opts or {}
+  src = items_mod.lf(src)
   local fns = opts.map_functions or { "map", "vim.keymap.set", "keymap.set" }
   local header_pattern = opts.header_pattern or "^%-%- %[(.-)%]%s*$"
   local root = vim.treesitter.get_string_parser(src, "lua"):parse()[1]:root()

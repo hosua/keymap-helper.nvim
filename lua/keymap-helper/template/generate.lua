@@ -137,6 +137,7 @@ end
 --- @param text string
 --- @return string
 function M.strip_header(text)
+  text = require("keymap-helper.template.items").lf(text)
   if not M.has_header(text) then
     return text
   end
