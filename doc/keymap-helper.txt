@@ -102,6 +102,25 @@ require("keymap-helper").setup({opts})                *keymap-helper.setup()*
                             |keymap-helper-import|
 
 ==============================================================================
+LIST                                                  *keymap-helper-list*
+
+The list is one column, or two when the editor has room (`window.columns`).
+The cursor stops on section headers, group titles and keymap rows only.
+
+        j k / <Down> <Up>        next / previous row
+        J K / <S-Down> <S-Up>    next / previous header (K on a row: its header)
+        <C-d> <C-u>              same as J and K
+        gg G                     first / last row
+        <CR> za <Tab>            toggle the section (or the intro)
+        l h                      open / close the section
+        zR zM                    open / close all sections
+        <LeftMouse>              click a header to toggle it
+        q                        close
+
+The keys are listed in the bottom border; in a narrow editor the least
+important entries drop, `q close` stays.
+
+==============================================================================
 SECTIONS                                              *keymap-helper-sections*
 
 Each live map goes to the first section whose matchers all pass; sections

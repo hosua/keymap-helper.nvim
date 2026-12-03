@@ -13,11 +13,20 @@ smoke_reject 'E[0-9]+:'
 smoke_keys ' ' 'k' 'm'
 smoke_expect 'Keymaps'
 smoke_expect '▾ How to read this list'
-smoke_expect '<leader> +<Space>'
-smoke_expect 'n normal · i insert'
+smoke_expect '<leader> +␣ \(Space\) +vim.g.mapleader = " "'
+smoke_expect '<localleader> +\\ \(default\) +vim.g.maplocalleader is unset'
+smoke_reject 'prefix for'
+smoke_reject '<M-'
+smoke_expect 'normal · insert · visual\+select'
+smoke_expect 'Modes'
 smoke_expect '▾ Custom \([0-9]+\)  ·  fixture'
 smoke_expect '  General'
 smoke_expect 'n,x +<leader>gb +git blame line'
+# The key legend is the window footer: icons, no in-buffer footer line.
+smoke_expect 'j/k move'
+smoke_expect '⏎ toggle'
+smoke_expect 'q close'
+smoke_reject '<CR> toggle'
 smoke_expect 'i +jk'
 smoke_reject 'yank permalink'
 smoke_expect '▸ Default \([0-9]+\)'
@@ -26,7 +35,7 @@ smoke_reject '<leader>zz'
 # The cursor starts on the intro header: <CR> folds it.
 smoke_keys Enter
 smoke_expect '▸ How to read this list'
-smoke_reject 'n normal · i insert'
+smoke_reject 'normal · insert'
 
 # Expand Default: move to its header, <CR>.
 smoke_keys ':call search("Default")' Enter
