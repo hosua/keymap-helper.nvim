@@ -106,6 +106,10 @@ require("keymap-helper").setup({opts})                *keymap-helper.setup()*
         hint                { enabled, message, timeout_ms, position }
                             position: "center" (default) or "bottom_right"
         intro               { enabled, collapsed }
+        ui                  { min_contrast }
+                            least WCAG contrast (default 4.5) of the muted
+                            text against the float; false or 0 turns the
+                            adjustment off, see |keymap-helper-highlights|
         window              { title, max_width, columns }
                             max_width caps ONE column; columns is
                             "auto" (two when they fit), 1 or 2
@@ -179,5 +183,11 @@ KeymapHelperIntro (Comment), KeymapHelperFooter (Comment),
 KeymapHelperIntroLabel (Title), KeymapHelperSelected (CursorLine),
 KeymapHelperDescSelected (Normal), KeymapHelperScope (CursorColumn),
 KeymapHelperHintBorder (DiagnosticInfo). All linked with default = true.
+
+KeymapHelperDesc, KeymapHelperIntro and KeymapHelperFooter keep the Comment
+link only while Comment reaches `ui.min_contrast` (default 4.5) against the
+float background (NormalFloat, then Normal; black or white by 'background'
+when both are transparent). Otherwise Comment's colour is blended toward
+Normal's until it does. A group you define yourself is left alone.
 
  vim:tw=78:ts=8:ft=help:norl:
