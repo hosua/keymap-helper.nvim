@@ -129,7 +129,7 @@ function M.build(mapleader, maplocalleader)
     add {
       { pad(name, 14) .. " ", KEY },
       { pad(M.describe_key(value), 12) .. " ", MODE },
-      { set and ("vim.g.%s = %s"):format(var, vim.inspect(value)) or ("vim.g.%s is unset"):format(var), "Comment" },
+      { set and ("vim.g.%s = %s"):format(var, vim.inspect(value)) or ("vim.g.%s is unset"):format(var), TEXT },
     }
   end
   leader("<leader>", mapleader, "mapleader")
