@@ -446,7 +446,7 @@ end, { desc = "telescope live grep in .github" })
 -- │ Sessions                                                                  │
 -- └───────────────────────────────────────────────────────────────────────────┘
 
--- Named, per-project sessions: session-mgr.nvim (~/dev/session-mgr.nvim, spec
+-- Named, per-project sessions: session-mgr.nvim (~/dev/example.nvim, spec
 -- in lua/plugins/session-mgr.lua). The rhs is a command STRING on purpose:
 -- lazy's `cmd = { "SessionMgr" }` stub loads the plugin on first use, and the
 -- plugin finds these keys via nvim_get_keymap to say "or <leader>sl" in its
@@ -523,7 +523,7 @@ map("n", "<leader>cw", "<cmd>CodeCompanionCodeReview branch<cr>", { desc = "code
 -- │ DevDocs  (<leader>d)                                                      │
 -- └───────────────────────────────────────────────────────────────────────────┘
 
--- Offline devdocs.io docs: devdocs.nvim (~/dev/devdocs.nvim, spec in
+-- Offline devdocs.io docs: devdocs.nvim (~/dev/example.nvim, spec in
 -- lua/plugins/devdocs.lua). Command STRINGS for the same reason as the session
 -- maps: lazy's `cmd` stub loads the plugin on first use. ds/de also work on a
 -- visual selection. Capital I is the direct variant: install a named doc.
