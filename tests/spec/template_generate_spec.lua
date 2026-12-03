@@ -64,10 +64,7 @@ describe("template generate", function()
   end)
 
   it("puts the subtitle on the next comment line", function()
-    eq(
-      "-- [General]\n-- keys everyone uses",
-      generate.box("General", "keys everyone uses", { style = "bracket" })
-    )
+    eq("-- [General]\n-- keys everyone uses", generate.box("General", "keys everyone uses", { style = "bracket" }))
   end)
 
   it("writes all the typed options in a fixed order", function()

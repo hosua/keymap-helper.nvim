@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "target": "lua/mappings.lua",
+  "preamble": ["local map = vim.keymap.set"],
+  "categories": [
+    { "id": "uncategorized", "title": "Uncategorized" },
+    { "id": "general", "title": "General", "subtitle": "everyday keys" }
+  ],
+  "entries": [
+    { "id": "e001", "kind": "map", "category": "general", "modes": ["n"], "lhs": ";", "rhs": ":", "opts": { "desc": "cmd" } },
+    { "id": "e002", "kind": "raw", "category": "general", "text": "local y = 1" }
+  ]
+}

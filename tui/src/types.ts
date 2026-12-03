@@ -6,13 +6,16 @@ export interface Category {
   id: string;
   title: string;
   subtitle?: string;
+  /** How the header is written; the UI never edits it. */
+  header?: { style?: string; lines?: string[] };
   /** Made in this session; the Lua side gives it a real id on save. */
   isNew?: boolean;
 }
 
 export interface Entry {
   id: string;
-  kind: "map" | "raw";
+  /** `raw` is Lua kept as written, `comment` a standalone comment (`lines`, no `-- ` prefix). Neither can be edited or deleted. */
+  kind: "map" | "raw" | "comment";
   category: string;
   modes?: string[];
   lhs?: string;
@@ -25,6 +28,9 @@ export interface Entry {
   trailing?: string;
   call?: string;
   text?: string;
+  lines?: string[];
+  /** Blank lines above the entry in the generated file. */
+  blank_before?: number;
   /** Keys that start with "_" belong to other tools and are carried along. */
   [extra: string]: unknown;
 }

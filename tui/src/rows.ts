@@ -7,7 +7,7 @@ import { ANY_KEY, INPUT, type LegendItem, OPTIONS as OPTIONS_LEGEND, PICKER, YES
 import { C, CATEGORY_COLORS, levelColor, modeColor } from "opentui-nvim/palette";
 import { blank, clip, fit, legendRows as legend, pad, type Row, type Seg, width } from "opentui-nvim/rows";
 import { type EntryConflict, labelOf, sourceName } from "./conflicts.ts";
-import { categoryOf } from "./doc.ts";
+import { blockText, categoryOf } from "./doc.ts";
 import type { Layout } from "./layout.ts";
 import * as L from "./legend.ts";
 import { footerFit } from "./legend.ts";
@@ -88,8 +88,8 @@ function descOf(e: Entry): string {
   return (e.lua ?? "").split("\n")[0] ?? "";
 }
 
-const kindTag = (e: Entry) => (e.kind === "raw" ? "raw" : e.lua !== undefined ? "lua" : "rhs");
-const tagColor = (t: string) => (t === "lua" ? "#A78BFA" : t === "raw" ? C.dim : C.grey);
+const kindTag = (e: Entry) => (e.kind === "raw" ? "raw" : e.kind === "comment" ? "note" : e.lua !== undefined ? "lua" : "rhs");
+const tagColor = (t: string) => (t === "lua" ? "#A78BFA" : t === "raw" || t === "note" ? C.dim : C.grey);
 
 export function modeBadges(modes: string[] | undefined, bg?: string): Row {
   const row: Row = [];
@@ -134,18 +134,21 @@ export function entryRows(s: State, l: Layout): Row[] {
     const cursor = i === s.ui.entIdx;
     const bg = cursor ? (s.ui.focus === "entries" ? C.cursorFocus : C.cursorBlur) : sel.has(e.id) ? C.range : C.mid;
     const marked = s.ui.marks.has(e.id);
-    const raw = e.kind === "raw";
+    const raw = e.kind !== "map";
     const tag = kindTag(e);
     const head: Row = [{ t: marked ? "● " : "  ", fg: C.ok, bold: true, bg }];
     const hit = hits.has(i);
     if (raw) {
-      const first = (e.text ?? "").split("\n").find((x) => x.trim() !== "") ?? "";
+      const first =
+        blockText(e)
+          .split("\n")
+          .find((x) => x.trim() !== "") ?? "";
       const text = pad(clip(first.trim(), w - 13), w - 13);
       rows.push(
         fit(
           [
             ...head,
-            { t: "raw   ", fg: C.dim, bg },
+            { t: e.kind === "comment" ? "note  " : "raw   ", fg: C.dim, bg },
             { t: text, fg: hit ? C.match : C.dim, italic: true, underline: hit, bg },
             { t: ` ${tag} `, fg: tagColor(tag), bg },
           ],
@@ -265,12 +268,12 @@ export function detailRows(s: State, l: Layout): Row[] {
   const catSeg: Row = [
     { t: cat?.title ?? e.category, fg: cat?.id === UNCATEGORIZED ? C.warn : categoryColor(s, e.category), bold: true, bg },
   ];
-  if (e.kind === "raw") {
-    rows.push(line("raw Lua", [{ t: "kept as written", fg: C.dim, italic: true, bg }]));
+  if (e.kind !== "map") {
+    rows.push(line(e.kind === "comment" ? "comment" : "raw Lua", [{ t: "kept as written", fg: C.dim, italic: true, bg }]));
     rows.push(line("category", catSeg));
     rows.push([{ t: " it can be moved, not edited", fg: C.dim, bg }]);
     rows.push([{ t: " moving it changes when it runs", fg: C.warn, bg }]);
-    for (const t of wrap(e.text ?? "", w - 2).slice(0, 40)) rows.push([{ t: ` ${t}`, fg: C.dim, bg }]);
+    for (const t of wrap(blockText(e), w - 2).slice(0, 40)) rows.push([{ t: ` ${t}`, fg: C.dim, bg }]);
     return rows.map((r) => fit(r, w, bg));
   }
   rows.push([{ t: ` ${e.lhs ?? ""}`, fg: C.text, bold: true, bg }]);

@@ -7,6 +7,12 @@
 // this is also the order of the generated file.
 import { type Category, type Doc, type Entry, UNCATEGORIZED } from "./types.ts";
 
+/** The Lua text of a block entry: a raw block as written, a comment with its `-- ` prefixes. */
+export function blockText(e: Entry): string {
+  if (e.kind === "comment") return (e.lines ?? []).map((l) => (l === "" ? "--" : `-- ${l}`)).join("\n");
+  return e.text ?? "";
+}
+
 export function normalize(doc: Doc): Doc {
   const cats = [...doc.categories];
   const u = cats.findIndex((c) => c.id === UNCATEGORIZED);

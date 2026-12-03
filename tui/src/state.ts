@@ -8,6 +8,7 @@ import { cycle } from "opentui-nvim/options";
 import { type Conflicts, conflictsOf, labelOf } from "./conflicts.ts";
 import {
   addCategory,
+  blockText,
   categoryOf,
   deleteCategory,
   entriesOf,
@@ -218,7 +219,7 @@ export function selection(s: State): string[] {
 export function haystack(e: Entry, titleOf: (id: string) => string): string {
   const o = Array.isArray(e.opts) ? undefined : e.opts;
   const desc = typeof o?.desc === "string" ? o.desc : "";
-  const body = e.kind === "raw" ? (e.text ?? "") : `${e.rhs ?? e.lua ?? ""}`;
+  const body = e.kind !== "map" ? blockText(e) : `${e.rhs ?? e.lua ?? ""}`;
   return [e.lhs ?? "", (e.modes ?? []).join(""), desc, body.split("\n")[0] ?? "", titleOf(e.category)].join(" ").toLowerCase();
 }
 
