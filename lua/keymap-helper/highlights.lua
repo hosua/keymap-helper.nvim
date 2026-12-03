@@ -12,6 +12,13 @@ M.LINKS = {
   KeymapHelperDesc = "Comment",
   KeymapHelperFooter = "Comment",
   KeymapHelperIntro = "Comment",
+  -- "Modes" and "Keys" in the intro: apart from section, group and key colours.
+  KeymapHelperIntroLabel = "Title",
+  -- The row under the cursor, its description redrawn so it keeps contrast.
+  KeymapHelperSelected = "CursorLine",
+  KeymapHelperDescSelected = "Normal",
+  -- Every row of the section or group whose header is selected.
+  KeymapHelperScope = "CursorColumn",
   KeymapHelperHintBorder = "DiagnosticInfo",
 }
 

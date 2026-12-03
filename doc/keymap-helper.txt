@@ -95,7 +95,9 @@ require("keymap-helper").setup({opts})                *keymap-helper.setup()*
         hint                { enabled, message, timeout_ms, position }
                             position: "center" (default) or "bottom_right"
         intro               { enabled, collapsed }
-        window              { title, max_width }
+        window              { title, max_width, columns }
+                            max_width caps ONE column; columns is
+                            "auto" (two when they fit), 1 or 2
         template            { path, target, backups }, see
                             |keymap-helper-import|
 
@@ -138,8 +140,9 @@ HIGHLIGHTS                                            *keymap-helper-highlights*
 
 KeymapHelperSection (Type), KeymapHelperGroup (Title), KeymapHelperMode
 (Constant), KeymapHelperKey (Special), KeymapHelperDesc (Comment),
-KeymapHelperIntro
-(Comment), KeymapHelperFooter (Comment), KeymapHelperHintBorder
-(DiagnosticInfo). All linked with default = true.
+KeymapHelperIntro (Comment), KeymapHelperFooter (Comment),
+KeymapHelperIntroLabel (Title), KeymapHelperSelected (CursorLine),
+KeymapHelperDescSelected (Normal), KeymapHelperScope (CursorColumn),
+KeymapHelperHintBorder (DiagnosticInfo). All linked with default = true.
 
  vim:tw=78:ts=8:ft=help:norl:

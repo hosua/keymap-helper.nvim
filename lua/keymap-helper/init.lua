@@ -50,7 +50,11 @@ function M.show()
   local env = { mapleader = vim.g.mapleader, maplocalleader = vim.g.maplocalleader }
   local state = model.build(cfg, model.gather(cfg), collect.normalize, collect.display, env)
   return (
-    ui.open_list(state, model.initial_view(state), { title = cfg.window.title, max_width = cfg.window.max_width })
+    ui.open_list(
+      state,
+      model.initial_view(state),
+      { title = cfg.window.title, max_width = cfg.window.max_width, columns = cfg.window.columns }
+    )
   )
 end
 
