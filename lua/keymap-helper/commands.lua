@@ -74,7 +74,7 @@ local function template_step(step, opts)
 end
 
 --- Words each subcommand takes after its name, for completion.
-M.subargs = { import = { "drop_headers", "keep_headers" }, generate = { "check" } }
+M.subargs = { import = { "drop_headers", "keep_headers" }, generate = { "check" }, migrate = { "write" } }
 
 --- @type table<string, fun(args: string[], bang: boolean)>
 M.subcommands = {
@@ -105,6 +105,17 @@ M.subcommands = {
       return vim.notify(("keymap-helper: generate takes check, not %q"):format(args[1]), vim.log.levels.ERROR)
     end
     template_step("generate", opts)
+  end,
+  migrate = function(args)
+    local opts = {}
+    for _, a in ipairs(args) do
+      if a == "write" then
+        opts.write = true
+      else
+        return vim.notify(("keymap-helper: migrate takes write, not %q"):format(a), vim.log.levels.ERROR)
+      end
+    end
+    template_step("migrate", opts)
   end,
   edit = function()
     require("keymap-helper.tui").edit()

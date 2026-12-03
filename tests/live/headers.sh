@@ -23,7 +23,7 @@ chk smoke_expect 'Retired NvChad defaults'
 chk smoke_expect '■ Splits +2'
 smoke_keys j; smoke_keys j; smoke_keys j; smoke_keys l; smoke_keys Space; smoke_keys m
 smoke_type 'Moved here'; smoke_keys Enter; sleep 1
-smoke_type w; sleep 1; smoke_keys Enter; sleep 1; smoke_type y; sleep 1; [ "$(grep -c '^-- \[' "$cfg/lua/mappings.lua")" = 16 ] || { echo "  FAIL  want 16 one-line headers"; fail=1; }
-[ "$(grep -c '[┌│└]' "$cfg/lua/mappings.lua")" = 0 ] || { echo "  FAIL  box characters in output"; fail=1; }
+smoke_type w; sleep 1; smoke_keys Enter; sleep 1; smoke_type y; sleep 1; [ "$(grep -c '^-- │ ' "$cfg/lua/mappings.lua")" = 16 ] || { echo "  FAIL  want 16 box headers"; fail=1; }
+[ "$(grep -c '^-- ┌' "$cfg/lua/mappings.lua")" = 16 ] || { echo "  FAIL  want 16 box tops"; fail=1; }
 chk smoke_reject 'E[0-9]+:'
 exit $fail

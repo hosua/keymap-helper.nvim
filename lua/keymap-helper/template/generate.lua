@@ -21,18 +21,13 @@ function M.header_lines(template_name, target)
   }
 end
 
---- The one-line category header: `-- [General]`, with the subtitle (if any)
---- as a plain comment on the next line. `header_pattern` and the importer
---- read this back, and still read the old three-line box.
+--- The header lines of a category (see schema `header`).
 --- @param title string
 --- @param subtitle string|nil
+--- @param header table|nil
 --- @return string
-function M.box(title, subtitle)
-  local line = "-- [" .. title .. "]"
-  if subtitle and subtitle ~= "" then
-    line = line .. "\n-- " .. subtitle
-  end
-  return line
+function M.box(title, subtitle, header)
+  return table.concat(require("keymap-helper.template.items").header_lines(header, title, subtitle), "\n")
 end
 
 local function quote(s)
@@ -92,43 +87,30 @@ function M.map_call(e)
   return call
 end
 
---- A map with no comment that fits on one line sits right under the previous
---- such map; everything else is set off by a blank line.
-local function tight(e)
-  return e.kind == "map" and not (e.comment and e.comment ~= "") and not M.map_call(e):find("\n", 1, true)
+--- The text of one item (see items.lua), without the blank lines above it.
+--- @param it table
+--- @return string
+function M.item_text(it)
+  if it.t == "literal" then
+    return it.text
+  elseif it.t == "comment" then
+    return require("keymap-helper.template.items").comment_text(it.lines)
+  elseif it.t == "section" then
+    return M.box(it.title, it.subtitle, it.header)
+  end
+  return M.map_call(it.entry)
 end
 
 --- Everything after the header: preamble, then entries with a category header
---- whenever the category changes.
+--- whenever the category changes, spaced as the items say.
 --- @param tpl table valid, normalized
 --- @return string
 function M.body(tpl)
-  local cats = {}
-  for _, c in ipairs(tpl.categories) do
-    cats[c.id] = c
-  end
-  local items = {}
-  for _, chunk in ipairs(tpl.preamble) do
-    items[#items + 1] = { text = chunk }
-  end
-  local current
-  for _, e in ipairs(tpl.entries) do
-    if e.category ~= current then
-      current = e.category
-      items[#items + 1] = { text = M.box(cats[current].title, cats[current].subtitle) }
-    end
-    if e.kind == "raw" then
-      items[#items + 1] = { text = e.text }
-    else
-      items[#items + 1] = { text = M.map_call(e), tight = tight(e) }
-    end
-  end
   local out = {}
-  for i, it in ipairs(items) do
-    if i > 1 then
-      out[#out + 1] = (it.tight and items[i - 1].tight) and "\n" or "\n\n"
-    end
-    out[#out + 1] = it.text
+  for i, it in ipairs(require("keymap-helper.template.items").from_template(tpl)) do
+    -- the first item sits under the header's own blank line
+    out[#out + 1] = (i == 1) and ("\n"):rep(it.blank) or ("\n"):rep(it.blank + 1)
+    out[#out + 1] = M.item_text(it)
   end
   return table.concat(out)
 end
@@ -155,6 +137,7 @@ end
 --- @param text string
 --- @return string
 function M.strip_header(text)
+  text = require("keymap-helper.template.items").lf(text)
   if not M.has_header(text) then
     return text
   end
