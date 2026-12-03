@@ -132,16 +132,44 @@ whether each file was found.
 
 ## The legend
 
-The list opens with a "How to read this list" section that resolves your real `<leader>`
-and explains mode letters and key notation. Rows are coloured by role: mode, key, description.
+The list opens with a "How to read this list" section:
 
-The window is as wide as its content. When the editor has room for two content columns
-(`window.columns = "auto"`), the sections are dealt into two columns, whole groups at a time.
-The cursor stops only on section headers, group titles and keymap rows; `J`/`K` jump between
-headers, and selecting a header lights up everything under it. The keys are listed in the
-bottom border of the window.
+- `<leader>` and `<localleader>` show the real values of `vim.g.mapleader` and
+  `vim.g.maplocalleader`, or say that the variable is unset.
+- Mode letters are coloured inside their words: `n`ormal, `i`nsert, `v`isual+select, and so on.
+- Keys use icons where there is one: `⏎` for `<CR>`, `⌫` for `<BS>`, `␣` for `<Space>`,
+  `⇥` for `<Tab>`. Alt is written `<A-x>`.
+- Rows are coloured by role: mode, key, description.
 
 ![The expanded legend](docs/media/intro.png)
+
+### Moving through the list
+
+- `j` and `k` move between the selectable rows. The cursor never rests on the intro or a blank line.
+- The selected row gets a band. Its description stays readable.
+
+![A selected row](docs/media/list-select.png)
+
+- `J` and `K` (also `⇧↓` and `⇧↑`, or `<C-d>` and `<C-u>`) jump to the next or previous
+  section or group header.
+- With the cursor on a header, every row under it gets a subtle background.
+
+![A header selected, with its rows shaded](docs/media/list-scope.png)
+
+- The keys are listed in the bottom border of the window.
+
+### Width and columns
+
+- The window is as wide as its content. `window.max_width` (default 96) caps one column.
+- `window.columns = "auto"` (the default) shows two columns when the editor has room for
+  both. Whole groups go to one column. `1` or `2` forces the layout.
+- The list redraws when the editor is resized.
+
+![Two columns on a wide editor](docs/media/list-two.png)
+
+On a narrow editor the list stays in one column and the legend gets shorter:
+
+![One column on a narrow editor](docs/media/list-one.png)
 
 ## Commands
 
@@ -501,6 +529,9 @@ can flag an entry without the UI knowing about it.
 
 | Key | Action |
 |---|---|
+| `j` `k`, `<Down>` `<Up>` | Next and previous row |
+| `J` `K`, `⇧↓` `⇧↑`, `<C-d>` `<C-u>` | Next and previous header |
+| `gg` `G` | First and last row |
 | `<CR>`, `za`, `<Tab>` | Toggle the section under the cursor |
 | `l` / `h` | Open / close the section under the cursor |
 | `zR` / `zM` | Open / close every section (the intro too) |
