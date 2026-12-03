@@ -19,6 +19,10 @@
 #   fold-keys        fold-keys.gif        l, h, za, <Tab>, <Esc>                                     (F08 F15 F17)
 #   commands         commands.gif         :KeymapHelper hint / bogus / bare, q                       (F02 F03 F05 F17)
 #   import-confirm   import-confirm.png   :KeymapHelper import asking before it replaces a stale template
+#   list-one         list-one.png         narrow list: one column                                    (list UI)
+#   list-select      list-select.png      selected row highlight                                     (list UI)
+#   list-scope       list-scope.png       header scope background                                    (list UI)
+#   list-two         list-two.png         wide list: two columns                                     (list UI)
 #
 # Coverage of every feature: docs/tapes/FEATURES.md
 # Needs: vhs (+ ttyd, ffmpeg, chromium), nvim >= 0.11. No X display needed (vhs is headless).
@@ -27,7 +31,7 @@
 # Shots run sequentially on purpose (one demo dir).
 set -euo pipefail
 
-DEFAULT_SHOTS=(default custom one-section intro hint hint-corner group-by undocumented health nvchad-submenu fold-keys commands import-confirm)
+DEFAULT_SHOTS=(default custom one-section intro hint hint-corner group-by undocumented health nvchad-submenu fold-keys commands import-confirm list-one list-select list-scope list-two)
 
 REPO="$(git rev-parse --show-toplevel)"
 OLD_HOME=$HOME
@@ -37,7 +41,7 @@ DEMO=/tmp/kmh-demo # the only path that may appear in frames
 variant_of() {
   case "$1" in
     default) echo default ;;
-    custom | intro | health | nvchad-submenu | fold-keys | commands) echo custom ;;
+    custom | intro | health | nvchad-submenu | fold-keys | commands | list-one | list-select | list-scope | list-two) echo custom ;;
     one-section | group-by | undocumented | hint-corner) echo "$1" ;;
     import-confirm) echo import ;;
     hint) echo default ;;

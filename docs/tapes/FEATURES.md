@@ -60,3 +60,7 @@ Last full inventory: 2026-10-03 at commit `86d92cb`.
 | fold-keys.gif | gif | F08 F15 F17 | 383 KB | 12.5 s |
 | commands.gif | gif | F02 F03 F05 F17 | 167 KB | 15.8 s |
 | F31 | :KeymapHelper import asks before replacing a stale template | view | `:KeymapHelper import` | lua/keymap-helper/commands.lua:11, template/init.lua | import-confirm.png | whole image: popup "keymap-helper" with y / <CR> yes, n / q no (message truncated at right edge) | covered |
+| F32 | List: selected row highlight, readable description | view | `j`/`k` in the list | lua/keymap-helper/ui/float.lua | list-select.png | the `i jk` row on a dark band, description still legible | covered |
+| F33 | List: header scope background | view | `J`/`K` to a group title | lua/keymap-helper/ui/float.lua | list-scope.png, list-two.png | band behind the Git / goto title and its four rows; the Splits band in list-two | covered |
+| F34 | List: narrow one-column layout, legend in the bottom border | view | open list on ~80 columns | lua/keymap-helper/layout.lua | list-one.png | one column, legend shortened (`j/k move ... q close`) | covered |
+| F35 | List: two newspaper columns, intro full width | view | open list on ~200 columns | lua/keymap-helper/layout.lua | list-two.png | Git / goto and Telescope in the right column | covered |
