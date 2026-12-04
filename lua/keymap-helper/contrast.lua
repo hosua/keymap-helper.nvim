@@ -44,21 +44,36 @@ function M.blend(from, to, t)
   return M.to_hex(r1 + (r2 - r1) * t, g1 + (g2 - g1) * t, b1 + (b2 - b1) * t)
 end
 
---- `fg` itself when it already reaches `min_ratio` against `bg`; otherwise the
---- first blend toward `target_fg` (in 5% steps, never past it) that does, or
---- `target_fg` when none does.
+--- `fg` itself when it already reaches `min_ratio` against every colour in
+--- `bgs`; otherwise the first blend toward `target_fg` (in 5% steps, never past
+--- it) that does, or `target_fg` when none does.
+--- @param bgs string[]
 --- @return string hex, boolean changed
-function M.ensure(fg, bg, target_fg, min_ratio)
-  if M.ratio(fg, bg) >= min_ratio then
+function M.ensure_all(fg, bgs, target_fg, min_ratio)
+  local function passes(c)
+    for _, bg in ipairs(bgs) do
+      if M.ratio(c, bg) < min_ratio then
+        return false
+      end
+    end
+    return true
+  end
+  if passes(fg) then
     return fg, false
   end
   for step = 1, 20 do
     local c = M.blend(fg, target_fg, step / 20)
-    if M.ratio(c, bg) >= min_ratio then
+    if passes(c) then
       return c, true
     end
   end
   return target_fg, true
+end
+
+--- Single-background form of `ensure_all`.
+--- @return string hex, boolean changed
+function M.ensure(fg, bg, target_fg, min_ratio)
+  return M.ensure_all(fg, { bg }, target_fg, min_ratio)
 end
 
 return M

@@ -104,4 +104,36 @@ describe("highlights.apply", function()
     eq(false, (pcall(config.resolve, { ui = { min_contrast = 30 } })))
     config.resolve {}
   end)
+
+  it("lifts muted text on the scope and selection backgrounds too", function()
+    theme()
+    vim.api.nvim_set_hl(0, "NormalFloat", { fg = "#d9e0ee", bg = "#191828" })
+    vim.api.nvim_set_hl(0, "Comment", { fg = "#818393" }) -- passes on the float, not on the scope row
+    vim.api.nvim_set_hl(0, "CursorColumn", { bg = "#282737" })
+    vim.api.nvim_set_hl(0, "CursorLine", { bg = "#252434" })
+    config.resolve {}
+    hl.apply()
+    for _, bg in ipairs { "#191828", "#282737", "#252434" } do
+      ok(contrast.ratio(fg "KeymapHelperDesc", bg) >= 4.5, "desc on " .. bg)
+    end
+  end)
+
+  it("lifts the footer against Normal, which the border row shows", function()
+    theme()
+    vim.api.nvim_set_hl(0, "Normal", { fg = "#bfc6d4", bg = "#1e1d2d" })
+    vim.api.nvim_set_hl(0, "NormalFloat", { fg = "#d9e0ee", bg = "#191828" })
+    vim.api.nvim_set_hl(0, "Comment", { fg = "#818393" })
+    config.resolve {}
+    hl.apply()
+    ok(contrast.ratio(fg "KeymapHelperFooter", "#1e1d2d") >= 4.5)
+  end)
+
+  it("keeps the link when Comment passes on every row background", function()
+    theme()
+    vim.api.nvim_set_hl(0, "Comment", { fg = "#d0d0e0" })
+    vim.api.nvim_set_hl(0, "CursorColumn", { bg = "#282737" })
+    config.resolve {}
+    hl.apply()
+    eq("Comment", vim.api.nvim_get_hl(0, { name = "KeymapHelperDesc", link = true }).link)
+  end)
 end)

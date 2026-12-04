@@ -187,7 +187,9 @@ KeymapHelperHintBorder (DiagnosticInfo). All linked with default = true.
 KeymapHelperDesc, KeymapHelperIntro and KeymapHelperFooter keep the Comment
 link only while Comment reaches `ui.min_contrast` (default 4.5) against the
 float background (NormalFloat, then Normal; black or white by 'background'
-when both are transparent). Otherwise Comment's colour is blended toward
+when both are transparent) and every other background they sit on (the
+scope and selected rows: CursorColumn, CursorLine; Normal for the footer).
+Otherwise Comment's colour is blended toward
 Normal's until it does. A group you define yourself is left alone.
 
  vim:tw=78:ts=8:ft=help:norl:
