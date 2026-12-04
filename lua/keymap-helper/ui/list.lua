@@ -21,7 +21,7 @@ M.REQUIRED = {
 
 --- Pure. `env.features` is what the installed core says it offers (nil = no `features` table).
 --- @param option "auto"|"core"|"legacy"|nil window.backend
---- @param env { has_core: boolean, features: table<string, boolean>|nil }
+--- @param env { has_core: boolean, features: table<string, boolean>|nil, bin_ok: boolean|nil } bin_ok false = the opentui-nvim binary is missing
 --- @return KeymapHelperBackend backend
 --- @return string|nil why when "core" was asked for and is not available
 function M.choose(option, env)
@@ -31,6 +31,10 @@ function M.choose(option, env)
   end
   if not env.has_core then
     return "legacy", option == "core" and "opentui.nvim is not installed" or nil
+  end
+  if env.bin_ok == false then
+    return "legacy",
+      option == "core" and "the opentui-nvim binary is not built (run :OpenTUI build, it needs bun)" or nil
   end
   if option == "core" then
     return "core"
@@ -56,10 +60,16 @@ function M.missing(features)
   return out
 end
 
---- @return { has_core: boolean, features: table|nil }
+--- @return { has_core: boolean, features: table|nil, bin_ok: boolean|nil }
 local function environment()
   local ok, ui = pcall(require, "opentui.ui")
-  return { has_core = ok and type(ui) == "table" and type(ui.list) == "function", features = ok and ui.features or nil }
+  local has_core = ok and type(ui) == "table" and type(ui.list) == "function"
+  local bin_ok
+  if has_core then
+    local built, build = pcall(require, "opentui.build")
+    bin_ok = built and vim.fn.executable(build.bin()) == 1 or false
+  end
+  return { has_core = has_core, features = ok and ui.features or nil, bin_ok = bin_ok }
 end
 
 --- Backend for the current config and editor.

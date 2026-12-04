@@ -31,6 +31,15 @@ describe("ui.list.choose", function()
     eq({ "legacy", nil }, { list.choose("auto", { has_core = false }) })
   end)
 
+  it("falls back, and says why, when the core is installed but its binary is not built", function()
+    local backend, why = list.choose("core", { has_core = true, features = ALL, bin_ok = false })
+    eq("legacy", backend)
+    ok(why and why:find("binary", 1, true) and not why:find("\n", 1, true), tostring(why))
+    -- auto never warns: it only moves to the core when everything is there
+    eq({ "legacy", nil }, { list.choose("auto", { has_core = true, features = ALL, bin_ok = false }) })
+    eq("core", (list.choose("core", { has_core = true, bin_ok = true })))
+  end)
+
   it("defaults to auto, and the config rejects any other word", function()
     local config = require "keymap-helper.config"
     eq("auto", config.defaults.window.backend)
