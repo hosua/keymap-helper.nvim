@@ -48,7 +48,12 @@ describe("listspec.build", function()
     local row = spec.sections[1].rows[3]
     eq("kind", "kind")
     eq(
-      { mode = "n,x", lhs = "<leader>q", label = "quit the window, or the editor when it is the last one", kind = "map" },
+      {
+        mode = "n,x",
+        lhs = "<leader>q",
+        label = "quit the window, or the editor when it is the last one",
+        kind = "map",
+      },
       { mode = row.mode, lhs = row.lhs, label = row.label, kind = row.kind }
     )
     -- the key column uses the same icons as the old list
@@ -59,23 +64,20 @@ describe("listspec.build", function()
     local labels = vim.tbl_map(function(r)
       return r.kind == "group" and ("# " .. r.label) or r.lhs
     end, spec.sections[1].rows)
-    eq(
-      {
-        "# General",
-        ";",
-        "<leader>q",
-        "<leader>⏎",
-        "<C-s>",
-        "# Splits",
-        "<leader>sv",
-        "<leader>sh",
-        "<A-h>",
-        "# Git",
-        "<leader>gb",
-        "<leader>gd",
-      },
-      labels
-    )
+    eq({
+      "# General",
+      ";",
+      "<leader>q",
+      "<leader>⏎",
+      "<C-s>",
+      "# Splits",
+      "<leader>sv",
+      "<leader>sh",
+      "<A-h>",
+      "# Git",
+      "<leader>gb",
+      "<leader>gd",
+    }, labels)
   end)
 
   it("gives every row a unique id and keeps the location as data", function()
