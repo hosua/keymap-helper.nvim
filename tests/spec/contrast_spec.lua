@@ -38,4 +38,21 @@ describe("contrast", function()
     local out = c.ensure("#444444", "#555555", "#666666", 4.5)
     eq("#666666", out)
   end)
+
+  it("ensure_all passes against every background, not just the first", function()
+    local bgs = { "#191828", "#282737", "#252434" } -- float, scope (CursorColumn), selection
+    local out, changed = c.ensure_all("#818393", bgs, "#bfc6d4", 4.5)
+    ok(changed)
+    for _, bg in ipairs(bgs) do
+      ok(c.ratio(out, bg) >= 4.5, bg .. " ratio " .. c.ratio(out, bg))
+    end
+    -- the old single-bg guard stops at the float and leaves the scope row dim
+    ok(c.ratio(c.ensure("#818393", bgs[1], "#bfc6d4", 4.5), bgs[2]) < 4.5)
+  end)
+
+  it("ensure_all leaves a colour that already passes everywhere", function()
+    local out, changed = c.ensure_all("#e0e0e0", { "#191828", "#282737" }, "#ffffff", 4.5)
+    eq("#e0e0e0", out)
+    eq(false, changed)
+  end)
 end)
