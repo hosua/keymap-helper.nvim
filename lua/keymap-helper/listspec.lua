@@ -3,10 +3,10 @@
 --- adds those, so the shape can be tested on tables and rendered by the host without Neovim.
 ---
 --- Mapping (see design/docs/plugins/keymap-helper.md):
----   section            -> one list section, id "s<id>", title "Title  ·  subtitle"
----   group title        -> a row of kind "group" (the core has no groups yet; see DECISIONS.md)
+---   section            -> one list section, id "s<id>", title + subtitle (`section_style = "inline"`)
+---   group              -> a core group (titled run of rows; title nil when the run has none)
 ---   keymap row         -> a row with `mode`, `lhs` and `label`, kind "map", `data` = its location
----   state.intro        -> `intro` lines (plain text; the core wraps and styles them later)
+---   state.intro        -> styled `intro` lines, `intro_title`, `intro_collapsed`
 local keydisplay = require "keymap-helper.keydisplay"
 
 local M = {}
@@ -84,12 +84,12 @@ local function loc_of(locs, row)
   end
 end
 
---- Rows of one section.
+--- Groups of one section, as `ui.list` groups (titled runs of rows; a group-less run has no title).
 --- @param locs table<string, KeymapHelperLocation>|nil
 --- @param section KeymapHelperSectionState
 --- @param only table<string, boolean>|nil keep only these row ids (the duplicates filter)
 --- @return table[]
-local function rows_of(locs, section, only)
+local function groups_of(locs, section, only)
   local out = {}
   for g, group in ipairs(section.groups) do
     local rows = {}
@@ -107,23 +107,41 @@ local function rows_of(locs, section, only)
       end
     end
     if #rows > 0 then
-      if group.title then
-        table.insert(out, {
-          id = ("%s:%d:title"):format(M.section_id(section.id), g),
-          label = group.title,
-          hl = "section",
-          kind = "group",
-        })
-      end
-      vim.list_extend(out, rows)
+      out[#out + 1] = { id = ("%s:g%d"):format(M.section_id(section.id), g), title = group.title, rows = rows }
     end
   end
   return out
 end
 
+--- The intro's highlight groups as the core's tokens.
+local INTRO_TOKEN = {
+  KeymapHelperIntroLabel = "section",
+  KeymapHelperKey = "key",
+  KeymapHelperMode = "mode",
+  KeymapHelperIntro = "desc",
+}
+
+--- The intro as styled lines that wrap at their separators.
+--- @param intro KeymapHelperIntro
+--- @return table[]
+local function intro_lines(intro)
+  local out = {}
+  for _, row in ipairs(intro.rows) do
+    local segs = {}
+    for _, seg in ipairs(row[1]) do
+      segs[#segs + 1] = { seg[1], INTRO_TOKEN[seg[2] or "KeymapHelperIntro"] or "desc", seg[3] or nil }
+    end
+    out[#out + 1] = { segs = segs, hang = row.hang }
+  end
+  return out
+end
+
+--- Defaults for the layout fields the core takes (the old renderer's constants).
+M.LAYOUT = { mode = 5, lhs_max = 22, label_min = 24, max_width = 96 }
+
 --- @param state KeymapHelperState
 --- @param view KeymapHelperView|nil fold state; nil = each section's own `collapsed`
---- @param opts { title: string|nil, columns: "auto"|1|2|nil, only: table<string, boolean>|nil }|nil
+--- @param opts { title: string|nil, columns: "auto"|1|2|nil, only: table<string, boolean>|nil, max_width: integer|nil }|nil
 --- @return table spec a `ui.list` spec without callbacks
 function M.build(state, view, opts)
   opts = opts or {}
@@ -136,15 +154,12 @@ function M.build(state, view, opts)
 
   local sections = {}
   for _, section in ipairs(state.sections) do
-    local title = section.title
-    if section.subtitle then
-      title = title .. "  ·  " .. section.subtitle
-    end
     sections[#sections + 1] = {
       id = M.section_id(section.id),
-      title = title,
+      title = section.title,
+      subtitle = section.subtitle,
       collapsed = folded(section.id, section.collapsed),
-      rows = rows_of(state.locs, section, opts.only),
+      groups = groups_of(state.locs, section, opts.only),
     }
   end
 
@@ -153,11 +168,18 @@ function M.build(state, view, opts)
     title = opts.title,
     columns = opts.columns or "auto",
     search = true,
+    section_style = "inline",
+    row_columns = { mode = M.LAYOUT.mode, lhs_max = M.LAYOUT.lhs_max },
+    label_min = M.LAYOUT.label_min,
+    max_width = opts.max_width or M.LAYOUT.max_width,
+    select_desc = "jump",
     sections = sections,
     keys = vim.deepcopy(M.KEYS),
   }
   if state.intro then
-    spec.intro = vim.deepcopy(state.intro.lines)
+    spec.intro = intro_lines(state.intro)
+    spec.intro_title = state.intro.title
+    spec.intro_collapsed = folded("intro", state.intro_collapsed)
   end
   return spec
 end

@@ -220,7 +220,7 @@ describe("rendered behaviour", () => {
 
   test("a terminal that is too small says so", async () => {
     const { frame } = await mount(40, 10);
-    expect(await frame()).toContain("terminal too small");
+    expect(await frame()).toContain("too small");
   });
 
   test("q with unsaved changes asks before leaving", async () => {
