@@ -136,4 +136,80 @@ describe("highlights.apply", function()
     hl.apply()
     eq("Comment", vim.api.nvim_get_hl(0, { name = "KeymapHelperDesc", link = true }).link)
   end)
+
+  it("lifts the intro text on the scope and selection backgrounds", function()
+    theme()
+    vim.api.nvim_set_hl(0, "NormalFloat", { fg = "#d9e0ee", bg = "#191828" })
+    vim.api.nvim_set_hl(0, "Comment", { fg = "#818393" })
+    vim.api.nvim_set_hl(0, "CursorColumn", { bg = "#282737" })
+    vim.api.nvim_set_hl(0, "CursorLine", { bg = "#252434" })
+    config.resolve {}
+    hl.apply()
+    for _, bg in ipairs { "#191828", "#282737", "#252434" } do
+      ok(contrast.ratio(fg "KeymapHelperIntro", bg) >= 4.5, "intro on " .. bg)
+    end
+  end)
+
+  local function light()
+    vim.o.background = "light" -- nvim redoes its default groups here
+    vim.api.nvim_set_hl(0, "Normal", { fg = "#383a42", bg = "#fafafa" })
+    vim.api.nvim_set_hl(0, "NormalFloat", { fg = "#383a42", bg = "#eaeaeb" })
+    vim.api.nvim_set_hl(0, "CursorColumn", { bg = "#efeff0" })
+    vim.api.nvim_set_hl(0, "CursorLine", { bg = "#eaeaeb" })
+    vim.api.nvim_set_hl(0, "Comment", { fg = "#a0a1a7" })
+    vim.api.nvim_set_hl(0, "Type", { fg = "#c18401", bold = true })
+    vim.api.nvim_set_hl(0, "Title", { fg = "#d75f00", bold = true })
+    vim.api.nvim_set_hl(0, "Constant", { fg = "#4078f2" })
+    vim.api.nvim_set_hl(0, "Special", { fg = "#0070a8" })
+  end
+
+  it("lifts accent groups, keeping hue and attributes", function()
+    theme()
+    light()
+    config.resolve {}
+    hl.apply()
+    for _, n in ipairs(hl.ACCENT) do
+      for _, bg in ipairs { "#eaeaeb", "#efeff0" } do
+        ok(contrast.ratio(fg(n), bg) >= 4.5, n .. " on " .. bg)
+      end
+    end
+    ok(vim.api.nvim_get_hl(0, { name = "KeymapHelperSection", link = false }).bold)
+    -- the key legend sits on Normal too
+    ok(contrast.ratio(fg "KeymapHelperKey", "#fafafa") >= 4.5)
+  end)
+
+  it("keeps the accent link when the theme colour already passes", function()
+    theme()
+    light()
+    vim.api.nvim_set_hl(0, "Special", { fg = "#000000" })
+    config.resolve {}
+    hl.apply()
+    eq("Special", vim.api.nvim_get_hl(0, { name = "KeymapHelperKey", link = true }).link)
+  end)
+
+  it("never overrides an accent group the user set", function()
+    theme()
+    light()
+    config.resolve {}
+    vim.api.nvim_set_hl(0, "KeymapHelperSection", { fg = "#ffee00" })
+    hl.apply()
+    eq("#ffee00", fg "KeymapHelperSection")
+  end)
+
+  it("recomputes on ColorScheme and on base46's User events", function()
+    for _, ev in ipairs { "ColorScheme", "NvThemeReload", "Base46Reload" } do
+      theme()
+      config.resolve {}
+      hl.apply()
+      ok(contrast.ratio(fg "KeymapHelperDesc", "#1e1d2d") >= 4.5)
+      light()
+      if ev == "ColorScheme" then
+        vim.api.nvim_exec_autocmds("ColorScheme", {})
+      else
+        vim.api.nvim_exec_autocmds("User", { pattern = ev })
+      end
+      ok(contrast.ratio(fg "KeymapHelperDesc", "#eaeaeb") >= 4.5, ev)
+      ok(contrast.ratio(fg "KeymapHelperKey", "#eaeaeb") >= 4.5, ev)
+    end
+  end)
 end)
