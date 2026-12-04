@@ -14,6 +14,7 @@ local group = require "keymap-helper.group"
 --- @field modes string
 --- @field lhs string
 --- @field desc string
+--- @field loc KeymapHelperLocation|nil where the map is written, when known
 
 --- @class KeymapHelperGroup
 --- @field title string|nil nil = rows sit directly under the section title
@@ -123,7 +124,8 @@ function M.gather(cfg)
   local ctx, stats = origin.context(cfg, collect.normalize)
   local live = {}
   for _, m in ipairs(collect.live(query_modes(cfg, scanned))) do
-    table.insert(live, vim.tbl_extend("force", m, { origin = origin.resolve(m, ctx) }))
+    local o = origin.resolve(m, ctx)
+    table.insert(live, vim.tbl_extend("force", m, { origin = o, loc = origin.location(m, o, ctx) }))
   end
 
   local wk_groups = {}
@@ -197,6 +199,7 @@ local function assign(cfg, data, normalize, display)
           group = fh and fh.group or origin.group,
           order = fh and fh.order or origin.order,
           plugin = origin.plugin,
+          loc = live.loc,
         })
         break
       end
@@ -211,6 +214,7 @@ local function assign(cfg, data, normalize, display)
         group = origin.group,
         order = origin.order,
         plugin = origin.plugin,
+        loc = live.loc,
       })
     end
   end

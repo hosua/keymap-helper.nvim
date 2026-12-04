@@ -19,6 +19,7 @@ local classify = require "keymap-helper.classify"
 --- @field lazy_keys table<string, string> mode..canonical lhs -> plugin name
 --- @field index KeymapHelperIndex
 --- @field getinfo fun(fn: function): string|nil callback -> debug source
+--- @field callback_loc (fun(fn: function): string|nil, integer|nil)|nil callback -> file, line defined
 --- @field scriptinfo fun(sid: integer): string|nil sid -> absolute path
 --- @field env KeymapHelperClassifyEnv
 
@@ -81,6 +82,40 @@ function M.resolve(map, ctx)
   return o
 end
 
+--- @class KeymapHelperLocation
+--- @field file string absolute path
+--- @field line integer|nil 1-based; nil = the file only (a text-index hit)
+
+--- Where a live mapping is written, for jumping to it: the most exact evidence first (the
+--- track() registry, the callback's definition, the script id and line Neovim recorded, then the
+--- config text index). Pure given the functions in `ctx`; `ctx.callback_loc` is optional.
+--- @param map KeymapHelperLiveMap
+--- @param o KeymapHelperOrigin
+--- @param ctx KeymapHelperOriginCtx
+--- @return KeymapHelperLocation|nil
+function M.location(map, o, ctx)
+  local t = ctx.tracked[map.mode .. map.lhs]
+  if t and t.source then
+    return { file = t.source, line = t.line }
+  end
+  if map.callback and ctx.callback_loc then
+    local file, line = ctx.callback_loc(map.callback)
+    if file and not file:find(M.LAZY_STUB) then
+      return { file = file, line = line }
+    end
+  end
+  if (map.sid or 0) > 0 and (map.lnum or 0) > 0 then
+    local p = ctx.scriptinfo(map.sid)
+    if p then
+      return { file = p, line = map.lnum }
+    end
+  end
+  if o and o.file then
+    return { file = o.file }
+  end
+  return nil
+end
+
 --- Map keys lazy.nvim loads a plugin for (private API, hence the shape checks).
 --- @param plugins table lazy's `require("lazy.core.config").plugins`
 --- @param normalize fun(lhs: string): string
@@ -109,6 +144,15 @@ end
 function M.getinfo(fn)
   local ok, info = pcall(debug.getinfo, fn, "S")
   return ok and info and info.source or nil
+end
+
+--- @param fn function
+--- @return string|nil file, integer|nil line where the function is defined
+function M.callback_loc(fn)
+  local ok, info = pcall(debug.getinfo, fn, "S")
+  if ok and info and type(info.source) == "string" and info.source:sub(1, 1) == "@" then
+    return info.source:sub(2), info.linedefined
+  end
 end
 
 --- @param sid integer
@@ -149,6 +193,7 @@ function M.context(cfg, normalize)
     lazy_keys = lazy_keys,
     index = index,
     getinfo = M.getinfo,
+    callback_loc = M.callback_loc,
     scriptinfo = M.scriptinfo,
     env = classify.env(),
   },
