@@ -89,15 +89,17 @@ describe("list frames, old renderer vs core", function()
   it("folding a section in the core hides its rows, as the old list does", function()
     local spec = listspec.build(state, view, { title = " Keymaps ", columns = 1 })
     local f = frames.run(bin, spec, { w = 110, h = 60 }, {
-      { key = "j" },
-      { key = "j" },
-      { key = "j" },
+      { frame = "open" },
+      { key = "j" }, -- from the intro header to the first section header
       { key = "return" },
       { frame = "folded" },
     })
-    local text = table.concat(frames.inner(f.folded), "\n")
-    -- the cursor is on the first section header after intro: one fold hides the intro text
-    ok(text:find("▸", 1, true), text)
+    local open = table.concat(frames.inner(f.open), "\n")
+    local folded = table.concat(frames.inner(f.folded), "\n")
+    ok(open:find("blame the current line", 1, true), open)
+    ok(not folded:find("blame the current line", 1, true), "Custom still shows its rows after the fold:\n" .. folded)
+    ok(folded:find("find files", 1, true), "Plugins must stay open:\n" .. folded)
+    ok(folded:find("▸ Custom", 1, true), folded)
   end)
 
   it("searches with /, and selecting a row reports it with its location", function()
