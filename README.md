@@ -778,8 +778,13 @@ All are linked with `default = true`, so your theme or `nvim_set_hl` overrides t
   float. `KeymapHelperDesc`, `KeymapHelperIntro` and `KeymapHelperFooter` therefore keep the
   `Comment` link only while it has a contrast ratio of at least `ui.min_contrast` (default 4.5, WCAG AA)
   against the float's background (`NormalFloat`, then `Normal`; black or white by `'background'` when
-  both are transparent). Otherwise they get `Comment`'s colour blended toward `Normal`'s, no further
+  both are transparent) and against every other background they are drawn on: the scope and
+  selected rows (`CursorColumn`, `CursorLine`), and `Normal` for the footer on the border row.
+  Otherwise they get `Comment`'s colour blended toward `Normal`'s, no further
   than needed. It is recomputed on every open, so theme switches are followed.
+- The accent groups (`KeymapHelperSection`, `Group`, `Mode`, `Key`, `IntroLabel`) get the same guard: a theme
+  colour that fails is blended toward `Normal`'s, keeping its hue. All guarded groups are recomputed on
+  `ColorScheme`, `User NvThemeReload` and `User Base46Reload`, so an open list follows a theme switch.
 - Set `ui.min_contrast = false` (or `0`) to keep the plain link.
 - A group you define yourself (`:hi KeymapHelperDesc ...` or `:hi link`) is never touched.
 
