@@ -165,7 +165,7 @@ function M.build(state, view, opts)
 
   local spec = {
     id = M.ID,
-    title = opts.title,
+    title = opts.title and vim.trim(opts.title) or nil, -- the core pads the title with one space each side
     columns = opts.columns or "auto",
     search = true,
     section_style = "inline",
