@@ -49,7 +49,8 @@ contrast() { # <label>
 
 cmd 'set nonumber norelativenumber laststatus=0 filetype=text'
 # A fixture in the config directory (so its maps are the config's own), written like the owner's
-# file: a helper builds the callback on line 1, the map call that names the key is on line FIXLINE.
+# file: a helper builds the callback on line 1, a comment names the key on line 8, the map call is on
+# line FIXLINE (the jump must choose the call, not the comment).
 FIXLINE=9
 cat >"$LIVE_CONFIG_HOME/nvim/kh_fixture_maps.lua" <<'LUA'
 local function menu(cmd)
@@ -59,7 +60,7 @@ local function menu(cmd)
 end
 
 -- [Fixture]
--- the key is named on the line below, not where the callback is defined
+-- <leader>zq is bound on the next line; this comment names it first
 vim.keymap.set("n", "<leader>zq", menu("echo 'khfix'"), { desc = "khfix wanted row" })
 vim.keymap.set("n", "<leader>zw", menu("echo 'other'"), { desc = "khfix other row" })
 LUA
