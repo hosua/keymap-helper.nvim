@@ -164,6 +164,11 @@ The list opens with a "How to read this list" section:
 - `window.columns = "auto"` (the default) shows two columns when the editor has room for
   both. Whole groups go to one column. `1` or `2` forces the layout.
 - The list redraws when the editor is resized.
+- `window.backend` picks who draws the list: `"legacy"` (this plugin's renderer, the
+  default for now), `"core"` (the OpenTUI core's `ui.list`, from opentui.nvim; adds `/`
+  search, `⏎` to jump to the map's definition and `d` for duplicated keys) or `"auto"`.
+  With `"core"` and no `opentui-nvim` binary (or no opentui.nvim at all) the list opens in the
+  built-in renderer and one warning says why; build the binary with `:OpenTUI build` (needs bun).
 
 ![Two columns on a wide editor](docs/media/list-two.png)
 
@@ -654,6 +659,9 @@ require("keymap-helper").setup {
     -- "auto": two columns when 2 x the content width fits the editor,
     -- otherwise one. 1 or 2 force it.
     columns = "auto",
+    -- "legacy": this plugin's own renderer. "core": the OpenTUI core's list (opentui.nvim).
+    -- "auto": the core once it can draw the same frame, else legacy.
+    backend = "auto",
   },
   ui = {
     -- Least WCAG contrast ratio (1 to 21) the muted text (descriptions, intro,
@@ -827,7 +835,10 @@ make tui-test     # terminal UI: bun test (state, frames at 80x24 and 140x40, fo
 throwaway root and checks the generated file and both backups.
 
 `make tui-test` needs bun and a checkout of opentui.nvim. It looks in `~/dev/hosua/nvim/submodules`,
-`~/dev/hosua` and `~/dev`, or uses `OPENTUI_DIR` (the path to its `ts/tsconfig.plugin.json`).
+`~/dev/hosua` and `~/dev`, or uses `OPENTUI_DIR`. `OPENTUI_DIR` is the checkout directory (the same
+variable `tests/deps.lua` and the live and integration tests read); it used to be the path to the
+checkout's `ts/tsconfig.plugin.json`, so change a value set in your shell or CI. Build the checkout
+(`make build` there) for the frame and live tests.
 `tui/` installs nothing: it has no `package.json` or `bun.lock`. The target links `tui/.opentui` and
 `tui/node_modules` (both git-ignored) to that checkout's `ts/` and `ts/node_modules`, so React and `@opentui/*`
 exist once for every plugin. Then it runs `bun test`, `tsc` and `biome` in `tui/`.
