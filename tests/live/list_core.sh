@@ -48,9 +48,35 @@ contrast() { # <label>
 }
 
 cmd 'set nonumber norelativenumber laststatus=0 filetype=text'
+# A fixture in the config directory (so its maps are the config's own), written like the owner's
+# file: a helper builds the callback on line 1, the map call that names the key is on line FIXLINE.
+FIXLINE=9
+cat >"$LIVE_CONFIG_HOME/nvim/kh_fixture_maps.lua" <<'LUA'
+local function menu(cmd)
+  return function()
+    vim.cmd(cmd)
+  end
+end
+
+-- [Fixture]
+-- the key is named on the line below, not where the callback is defined
+vim.keymap.set("n", "<leader>zq", menu("echo 'khfix'"), { desc = "khfix wanted row" })
+vim.keymap.set("n", "<leader>zw", menu("echo 'other'"), { desc = "khfix other row" })
+LUA
+cmd "luafile $LIVE_CONFIG_HOME/nvim/kh_fixture_maps.lua"
 # The core draws the list: no silent fallback to the built-in one.
 rx "luaeval('(function() require(\"keymap-helper.config\").get().window.backend = \"core\" return 1 end)()')" >/dev/null
 expr_is "luaeval('require(\"keymap-helper.ui.list\").backend()')" core
+
+# The built-in list when the binary is missing: one warning, a list that opens.
+rx "luaeval('(function() require(\"opentui.config\").get().bin = \"/nonexistent/opentui-nvim\" return 1 end)()')" >/dev/null
+expr_is "luaeval('(require(\"keymap-helper.ui.list\").backend())')" legacy
+cmd 'KeymapHelper' 2
+on_screen 'How to read this list'
+on_screen 'using the built-in list'
+rx "luaeval('(function() require(\"keymap-helper\").close() require(\"opentui.config\").get().bin = nil return 1 end)()')" >/dev/null
+expr_is "luaeval('(require(\"keymap-helper.ui.list\").backend())')" core
+smoke_keys Escape
 
 first=1
 for theme in catppuccin ashes one_light; do
@@ -108,10 +134,23 @@ for theme in catppuccin ashes one_light; do
     off_screen 'How to read this window'
     f=$(rx "expand('%:t')")
     case "$f" in *.lua) echo "  ok    ⏎ jumped to $f line $(rx "line('.')")";; *) fail "⏎ did not open a Lua file, buffer is '$f'";; esac
-    first=0
     # back to the plain file, so the code just opened is not behind the window in the next theme
     cmd "edit $LIVE_PROJ/a.txt"
-    cmd 'bwipeout mappings.lua'
+    cmd "bwipeout $f"
+    # a map built by a shared helper opens on the line that names its key, not on the closure
+    cmd 'KeymapHelper' 3.5
+    smoke_keys zR
+    smoke_keys /
+    smoke_type 'khfix wanted'
+    smoke_keys Enter
+    sleep 1
+    smoke_keys Enter
+    sleep 2
+    expr_is "expand('%:t')" kh_fixture_maps.lua
+    expr_is "line('.')" "$FIXLINE"
+    first=0
+    cmd "edit $LIVE_PROJ/a.txt"
+    cmd 'bwipeout kh_fixture_maps.lua'
   else
     smoke_keys q
     sleep 1.2

@@ -85,6 +85,8 @@ end
 --- @class KeymapHelperLocation
 --- @field file string absolute path
 --- @field line integer|nil 1-based; nil = the file only (a text-index hit)
+--- @field refine boolean|nil the line is where a callback was defined, not necessarily the line that
+---   names the key (a shared helper builds the callback): the jump looks for the key's own line
 
 --- Where a live mapping is written, for jumping to it: the most exact evidence first (the
 --- track() registry, the callback's definition, the script id and line Neovim recorded, then the
@@ -98,16 +100,18 @@ function M.location(map, o, ctx)
   if t and t.source then
     return { file = t.source, line = t.line }
   end
+  -- Only a config file is refined: its keys are written as text there.
+  local approx = (o and o.kind == "config") or nil
   if map.callback and ctx.callback_loc then
     local file, line = ctx.callback_loc(map.callback)
     if file and not file:find(M.LAZY_STUB) then
-      return { file = file, line = line }
+      return { file = file, line = line, refine = approx }
     end
   end
   if (map.sid or 0) > 0 and (map.lnum or 0) > 0 then
     local p = ctx.scriptinfo(map.sid)
     if p then
-      return { file = p, line = map.lnum }
+      return { file = p, line = map.lnum, refine = approx }
     end
   end
   if o and o.file then
