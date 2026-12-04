@@ -1,14 +1,14 @@
 -- Frame snapshot: the old renderer's frame against the core's frame (the opentui-nvim host in its
 -- deterministic driver) for the same state at 100, 140 and 200 columns.
 --
--- Level 1 (asserted): same content, same order, same folds, in one column.
--- Level 2 (pending): the exact frame, two columns included. It fails today for reasons that are
---   core requests (see DECISIONS.md); the test turns red when the core fixes them, so the pending
---   marker gets removed. Both frames are written to $KH_FRAMES_DIR (default build/logs/frames).
+-- The exact frame in the window the plugin really opens (size from the built-in list's own
+-- estimate, in a 30-line editor so the clipping is compared too), one column and auto.
+-- Both frames are written to $KH_FRAMES_DIR (default build/logs/frames).
 local frames = require "frames"
 local render = require "keymap-helper.render"
 local listspec = require "keymap-helper.listspec"
 local model = require "keymap-helper.model"
+local core = require "keymap-helper.ui.core"
 
 local root = vim.fn.fnamemodify(debug.getinfo(1, "S").source:gsub("^@", ""), ":p:h:h:h")
 local bin = frames.binary()
@@ -23,67 +23,56 @@ local state = dofile(root .. "/tests/fixtures/list_state.lua")()
 local view = model.initial_view(state)
 local WIDTHS = { 100, 140, 200 }
 
---- Old frame lines (no padding) and the window width.
-local function old_frame(cols, columns)
-  local r = render.render(state, view, { avail = cols - 6, columns = columns, max_width = 96 })
-  return vim.tbl_map(function(l)
-    return (l:gsub("%s+$", ""))
-  end, r.lines), r.width, r.ncols
+--- The editor the real window opens in: `cols` x LINES, one command line, no tabline.
+local LINES = 30 -- short enough that the list is taller than the window: clipping must agree too
+local function env_of(cols)
+  return { columns = cols, lines = LINES, cmdheight = 1, laststatus = 0, showtabline = 0, tabpages = 1 }
 end
 
-local function new_frame(width, columns)
-  local spec = listspec.build(state, view, { title = " Keymaps ", columns = columns })
-  local f = frames.run(bin, spec, { w = width + 2, h = 60 }, { { frame = "a" } })
-  return frames.inner(f.a)
+--- What the built-in list opens with in `env` (the same steps as ui/float.lua `compute`): its
+--- inner rect and the lines it shows (the window clips to its height; the cursor starts at the top).
+local function old_frame(cols, columns)
+  local env = env_of(cols)
+  local avail = math.max(20, env.columns - 6)
+  local _, legend_w = require("keymap-helper.ui.keys").footer(avail)
+  local r = render.render(state, view, { avail = avail, columns = columns, max_width = 96, min_width = legend_w })
+  local rect = require("popup.geometry").list(env, r.width, #r.lines)
+  local lines = {}
+  for i = 1, rect.height do
+    lines[i] = ((r.lines[i] or ""):gsub("%s+$", ""))
+  end
+  return lines, rect
+end
+
+--- The core's frame for the spec the plugin really sends, in a window of the size that spec asks for.
+local function new_frame(cols, columns)
+  local spec = core.spec(state, view, { title = " Keymaps ", columns = columns, max_width = 96 }, env_of(cols))
+  local f = frames.run(bin, spec, { w = spec.width + 2, h = spec.height + 2 }, { { frame = "a" } })
+  local lines = frames.inner(f.a)
+  for i, l in ipairs(lines) do
+    lines[i] = (l:gsub("%s+$", ""))
+  end
+  return lines, spec
 end
 
 local function save(name, lines)
   vim.fn.writefile(lines, ("%s/%s.txt"):format(out_dir, name))
 end
 
---- What both frames must agree on in one column: the words of each non-blank line in order.
---- The intro title ("list" vs "window") and the `(N)` counts and the `·` are known, listed core requests.
-local function content(lines)
-  local out = {}
-  for _, l in ipairs(lines) do
-    local t = l:gsub("%(%d+%)", ""):gsub("·", ""):gsub("%s+", " "):gsub("^ ", ""):gsub(" $", "")
-    if t ~= "" and not t:find("How to read this", 1, true) then
-      out[#out + 1] = t
-    end
-  end
-  -- the intro heading is dropped above; keep its chevron out of the comparison as well
-  return out
-end
-
---- A test that must fail for now: passes while it fails, fails when it starts passing.
-local function pending(name, fn)
-  it("PENDING " .. name, function()
-    local passed = pcall(fn)
-    if passed then
-      error "this pending test passes now: remove `pending` (the core caught up)"
-    end
-  end)
-end
-
 describe("list frames, old renderer vs core", function()
-  for _, cols in ipairs(WIDTHS) do
-    it(("one column at %d columns: same content in the same order"):format(cols), function()
-      local old, width = old_frame(cols, 1)
-      local new = new_frame(width, 1)
-      save(cols .. "-1col-old", old)
-      save(cols .. "-1col-new", new)
-      eq(content(old), content(new))
-    end)
-  end
-
-  for _, cols in ipairs(WIDTHS) do
-    pending(("the exact frame at %d columns (auto)"):format(cols), function()
-      local old, width = old_frame(cols, "auto")
-      local new = new_frame(width, "auto")
-      save(cols .. "-auto-old", old)
-      save(cols .. "-auto-new", new)
-      eq(old, new)
-    end)
+  for _, columns in ipairs { 1, "auto" } do
+    for _, cols in ipairs(WIDTHS) do
+      it(("%s column(s) at %d columns: same window size and the same rows"):format(tostring(columns), cols), function()
+        local old, rect = old_frame(cols, columns)
+        local new, spec = new_frame(cols, columns)
+        save(("%d-%s-old"):format(cols, tostring(columns)), old)
+        save(("%d-%s-new"):format(cols, tostring(columns)), new)
+        -- the window the core opens is the one the built-in list opens: inner size (the core
+        -- centres it where popup.geometry.list does: see tests/spec/core_size_spec.lua)
+        eq({ rect.width, rect.height }, { spec.width, spec.height })
+        eq(old, new)
+      end)
+    end
   end
 
   it("folding a section in the core hides its rows, as the old list does", function()

@@ -23,6 +23,41 @@ describe("jump.find_line", function()
   end)
 end)
 
+describe("jump.find_line prefers the map call", function()
+  local lines = {
+    "-- [Pickers]",
+    'map("n", "<leader>cm", fn, "commits") -- telescope git commits -> <leader>fg',
+    "-- <leader>fg is also bound in plugins/telescope.lua",
+    'local note = "see <leader>fg for files"',
+    'vim.keymap.set("n", "<leader>fg", fn, { desc = "live grep" })',
+    'telescope_menu("<leader>zz", "Telescope")',
+    'map("n", "<leader>other", fn) -- <leader>zz',
+  }
+
+  it("skips comments and plain strings for the line where the key is a quoted argument", function()
+    eq(5, jump.find_line(lines, "<leader>fg"))
+  end)
+
+  it("accepts every map-setting call, single quotes and a space before the comma", function()
+    eq(1, jump.find_line({ 'keymap.set("n", "x", f)', "text x" }, "x"))
+    eq(3, jump.find_line({ "-- q", "local s = 'q'", "map('n', 'q' , f)" }, "q"))
+    eq(1, jump.find_line({ 'vim.api.nvim_set_keymap("n", "<leader>a", "x", {})', 'use "<leader>a"' }, "<leader>a"))
+  end)
+
+  it("takes a helper call whose key is quoted and followed by a comma", function()
+    eq(6, jump.find_line(lines, "<leader>zz"))
+  end)
+
+  it("falls back to the first mention when nothing is a quoted argument", function()
+    eq(3, jump.find_line({ "-- top", "x = 1", "-- <leader>q is here", "-- <leader>q again" }, "<leader>q"))
+  end)
+
+  it("a callback line that only mentions the key in a comment is not kept", function()
+    local code = { "local function menu() -- <leader>fg", 'map("n", "<leader>fg", menu())' }
+    eq(2, jump.resolve_line({ file = "f", line = 1, refine = true }, "<leader>fg", code))
+  end)
+end)
+
 describe("jump.resolve_line", function()
   -- The owner's pattern: a helper builds the callback, the map call (with the key) is further down.
   local lines = {

@@ -2,19 +2,24 @@
 ---
 --- "core": the OpenTUI core's `ui.list` (keymap-helper.ui.core).
 --- "legacy": this plugin's own renderer on popup.nvim (keymap-helper.ui.float), the reference
---- the core has to match. It stays the default until the core can draw the same frame; the
---- list of what is still missing is `M.REQUIRED`, and `window.backend = "auto"` switches to the
---- core by itself once `require("opentui.ui").features` names every one of them.
+--- the core is tested against (same frame at 100, 140 and 200 columns). `window.backend = "auto"`
+--- picks the core when `require("opentui.ui").features` names every item of `M.REQUIRED` and the
+--- binary exists, and this renderer otherwise, silently.
 local M = {}
 
---- What the core must offer before "auto" prefers it. Each one is a core request in DECISIONS.md.
+--- What the core must offer before "auto" prefers it. Names are `opentui.ui.features` flags.
 M.REQUIRED = {
   "groups", -- titled groups inside a section, as cursor stops, that stay together in a column
-  "section_subtitle", -- `Title (N)  ·  subtitle`, count over rows only
-  "intro_options", -- intro title, folded start, wrapping to the window and styled spans
+  "subtitle", -- `Title (N)  ·  subtitle`, count over rows only
+  "section_style", -- "inline": the old header, blocks and spacing
+  "intro_title", -- the intro's own title
+  "intro_collapsed", -- the intro starts folded
+  "intro_segs", -- styled intro lines that wrap at their separators
   "row_columns", -- modes padded to a fixed width, key column shared by every open section
-  "truncate_label", -- a label cut with … to MIN_DESC before the layout goes to one column
-  "frame_parity", -- the standalone frame equals the old renderer's at 100, 140 and 200 columns
+  "label_min", -- a label keeps this much before the layout goes to one column
+  "max_width", -- the window is sized to its content up to this width
+  "select_desc", -- the word for ⏎ in the legend
+  "close_restores_focus", -- ctx.handle:close() returns to the calling window at once
 }
 
 --- @alias KeymapHelperBackend "core"|"legacy"
