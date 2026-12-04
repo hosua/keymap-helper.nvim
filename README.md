@@ -164,6 +164,9 @@ The list opens with a "How to read this list" section:
 - `window.columns = "auto"` (the default) shows two columns when the editor has room for
   both. Whole groups go to one column. `1` or `2` forces the layout.
 - The list redraws when the editor is resized.
+- `window.backend` picks who draws the list: `"legacy"` (this plugin's renderer, the
+  default for now), `"core"` (the OpenTUI core's `ui.list`, from opentui.nvim; adds `/`
+  search, `⏎` to jump to the map's definition and `d` for duplicated keys) or `"auto"`.
 
 ![Two columns on a wide editor](docs/media/list-two.png)
 
@@ -654,6 +657,9 @@ require("keymap-helper").setup {
     -- "auto": two columns when 2 x the content width fits the editor,
     -- otherwise one. 1 or 2 force it.
     columns = "auto",
+    -- "legacy": this plugin's own renderer. "core": the OpenTUI core's list (opentui.nvim).
+    -- "auto": the core once it can draw the same frame, else legacy.
+    backend = "auto",
   },
   ui = {
     -- Least WCAG contrast ratio (1 to 21) the muted text (descriptions, intro,
