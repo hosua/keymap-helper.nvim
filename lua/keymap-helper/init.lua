@@ -36,15 +36,10 @@ function M.track()
 end
 
 --- Open the grouped keymap list.
---- @return integer|nil win nil when popup.nvim is too old (an error is shown)
+--- @return integer|table|nil win the window, or the core's handle; nil when nothing opened
 function M.show()
-  local supported, why = require("keymap-helper.ui.keys").supported()
-  if not supported then
-    vim.notify(why, vim.log.levels.ERROR)
-    return nil
-  end
-  local ui = require "keymap-helper.ui.float"
-  local open = ui.focus_list()
+  local list = require "keymap-helper.ui.list"
+  local open = list.focus()
   if open then
     return open
   end
@@ -54,19 +49,17 @@ function M.show()
   require("keymap-helper.highlights").apply()
   local env = { mapleader = vim.g.mapleader, maplocalleader = vim.g.maplocalleader }
   local state = model.build(cfg, model.gather(cfg), collect.normalize, collect.display, env)
-  return (
-    ui.open_list(
-      state,
-      model.initial_view(state),
-      { title = cfg.window.title, max_width = cfg.window.max_width, columns = cfg.window.columns }
-    )
+  return list.open(
+    state,
+    model.initial_view(state),
+    { title = cfg.window.title, max_width = cfg.window.max_width, columns = cfg.window.columns }
   )
 end
 
 --- Close the keymap list from anywhere (the escape hatch for a stuck focus).
 --- @return boolean closed
 function M.close()
-  return require("keymap-helper.ui.float").close_list()
+  return require("keymap-helper.ui.list").close()
 end
 
 --- Show the startup nudge toward the list. The key shown is whatever the

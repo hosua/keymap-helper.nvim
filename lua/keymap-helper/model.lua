@@ -29,6 +29,7 @@ local group = require "keymap-helper.group"
 
 --- @class KeymapHelperState
 --- @field sections KeymapHelperSectionState[]
+--- @field locs table<string, KeymapHelperLocation>|nil mode .. displayed lhs -> where the map is written
 --- @field intro KeymapHelperIntro|nil
 --- @field intro_collapsed boolean initial fold state of the intro
 
@@ -123,7 +124,8 @@ function M.gather(cfg)
   local ctx, stats = origin.context(cfg, collect.normalize)
   local live = {}
   for _, m in ipairs(collect.live(query_modes(cfg, scanned))) do
-    table.insert(live, vim.tbl_extend("force", m, { origin = origin.resolve(m, ctx) }))
+    local o = origin.resolve(m, ctx)
+    table.insert(live, vim.tbl_extend("force", m, { origin = o, loc = origin.location(m, o, ctx) }))
   end
 
   local wk_groups = {}
@@ -241,6 +243,14 @@ end
 --- @return KeymapHelperState
 function M.build(cfg, data, normalize, display, env)
   local items = assign(cfg, data, normalize, display)
+  -- Where each live map is written, by mode and displayed key. Beside the rows, not in them:
+  -- rows are what the analysis specs compare.
+  local locs = {}
+  for _, live in ipairs(data.live) do
+    if live.loc then
+      locs[live.mode .. display(live.lhs)] = live.loc
+    end
+  end
   local wk_groups = data.wk_groups or {}
 
   local sections = {}
@@ -268,6 +278,7 @@ function M.build(cfg, data, normalize, display, env)
 
   return {
     sections = sections,
+    locs = locs,
     intro = intro,
     intro_collapsed = intro ~= nil and cfg.intro.collapsed == true,
   }

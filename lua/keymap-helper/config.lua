@@ -59,6 +59,9 @@ M.defaults = {
     -- "auto": two columns when 2 x the content width fits the editor,
     -- otherwise one. 1 or 2 force it.
     columns = "auto",
+    -- "legacy": this plugin's own renderer. "core": the OpenTUI core's list (opentui.nvim).
+    -- "auto": the core once it can draw the same frame, else legacy.
+    backend = "auto",
   },
   ui = {
     -- Least WCAG contrast ratio (1 to 21) the muted text (descriptions, intro,
@@ -165,6 +168,9 @@ local function validate(cfg)
   vim.validate("ui.min_contrast", cfg.ui.min_contrast, function(v)
     return v == false or (type(v) == "number" and v >= 0 and v <= 21)
   end, "a number from 0 to 21, or false")
+  vim.validate("window.backend", cfg.window.backend, function(v)
+    return v == "auto" or v == "core" or v == "legacy"
+  end, "one of: auto, core, legacy")
   vim.validate("hint.message", cfg.hint.message, "string")
   vim.validate("hint.position", cfg.hint.position, function(v)
     return v == "center" or v == "bottom_right"
