@@ -46,7 +46,6 @@ describe("listspec.build", function()
 
   it("puts mode letters, the displayed key and the description in their own fields", function()
     local row = spec.sections[1].rows[3]
-    eq("kind", "kind")
     eq({
       mode = "n,x",
       lhs = "<leader>q",
