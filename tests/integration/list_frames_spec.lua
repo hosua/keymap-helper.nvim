@@ -1,10 +1,9 @@
 -- Frame snapshot: the old renderer's frame against the core's frame (the opentui-nvim host in its
 -- deterministic driver) for the same state at 100, 140 and 200 columns.
 --
--- Level 1 (asserted): same content, same order, same folds, in one column.
--- Level 2 (pending): the exact frame, two columns included. It fails today for reasons that are
---   core requests (see DECISIONS.md); the test turns red when the core fixes them, so the pending
---   marker gets removed. Both frames are written to $KH_FRAMES_DIR (default build/logs/frames).
+-- Level 1: same content, same order, same folds, in one column.
+-- Level 2: the exact frame, two columns included (auto).
+-- Both frames are written to $KH_FRAMES_DIR (default build/logs/frames).
 local frames = require "frames"
 local render = require "keymap-helper.render"
 local listspec = require "keymap-helper.listspec"
@@ -34,50 +33,30 @@ end
 local function new_frame(width, columns)
   local spec = listspec.build(state, view, { title = " Keymaps ", columns = columns })
   local f = frames.run(bin, spec, { w = width + 2, h = 60 }, { { frame = "a" } })
-  return frames.inner(f.a)
+  local lines = frames.inner(f.a)
+  while #lines > 0 and lines[#lines]:match "^%s*$" do -- the host fills its terminal; the old frame ends at its last line
+    lines[#lines] = nil
+  end
+  return lines
 end
 
 local function save(name, lines)
   vim.fn.writefile(lines, ("%s/%s.txt"):format(out_dir, name))
 end
 
---- What both frames must agree on in one column: the words of each non-blank line in order.
---- The intro title ("list" vs "window") and the `(N)` counts and the `·` are known, listed core requests.
-local function content(lines)
-  local out = {}
-  for _, l in ipairs(lines) do
-    local t = l:gsub("%(%d+%)", ""):gsub("·", ""):gsub("%s+", " "):gsub("^ ", ""):gsub(" $", "")
-    if t ~= "" and not t:find("How to read this", 1, true) then
-      out[#out + 1] = t
-    end
-  end
-  -- the intro heading is dropped above; keep its chevron out of the comparison as well
-  return out
-end
-
---- A test that must fail for now: passes while it fails, fails when it starts passing.
-local function pending(name, fn)
-  it("PENDING " .. name, function()
-    local passed = pcall(fn)
-    if passed then
-      error "this pending test passes now: remove `pending` (the core caught up)"
-    end
-  end)
-end
-
 describe("list frames, old renderer vs core", function()
   for _, cols in ipairs(WIDTHS) do
-    it(("one column at %d columns: same content in the same order"):format(cols), function()
+    it(("one column at %d columns: the exact frame"):format(cols), function()
       local old, width = old_frame(cols, 1)
       local new = new_frame(width, 1)
       save(cols .. "-1col-old", old)
       save(cols .. "-1col-new", new)
-      eq(content(old), content(new))
+      eq(old, new)
     end)
   end
 
   for _, cols in ipairs(WIDTHS) do
-    pending(("the exact frame at %d columns (auto)"):format(cols), function()
+    it(("the exact frame at %d columns (auto)"):format(cols), function()
       local old, width = old_frame(cols, "auto")
       local new = new_frame(width, "auto")
       save(cols .. "-auto-old", old)

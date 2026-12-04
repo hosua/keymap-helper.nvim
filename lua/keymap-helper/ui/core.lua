@@ -54,7 +54,7 @@ function M.open(state, view, opts)
     return only and (vim.trim(opts.title) .. " · duplicates ") or opts.title
   end
 
-  local spec = listspec.build(state, view, { title = opts.title, columns = opts.columns })
+  local spec = listspec.build(state, view, { title = opts.title, columns = opts.columns, max_width = opts.max_width })
   spec.on_select = function(row, ctx)
     if not row or row.kind ~= "map" then
       return
@@ -69,7 +69,7 @@ function M.open(state, view, opts)
     only = (not only) and listspec.duplicates(state) or nil
     local next_spec = listspec.build(state, view, { only = only })
     for _, s in ipairs(next_spec.sections) do
-      ctx.handle:set_rows(s.id, s.rows)
+      ctx.handle:set_rows(s.id, s.groups)
     end
     ctx.handle:set_title(title())
     if only and vim.tbl_isempty(only) then
@@ -81,9 +81,15 @@ function M.open(state, view, opts)
     local target = jump_to
     jump_to = nil
     if target then
-      vim.schedule(function()
+      local function go()
         require("keymap-helper.jump").to(target.loc, target.lhs)
-      end)
+      end
+      -- the core hands the cursor back before on_close, so the file can open at once
+      if require("opentui.ui").features.close_restores_focus then
+        go()
+      else
+        vim.schedule(go)
+      end
     end
   end
 

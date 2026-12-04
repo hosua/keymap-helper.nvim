@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Live check of the keymap list drawn by the OpenTUI core (window.backend = "core"), with the real
+# Live check of the keymap list drawn by the OpenTUI core (the default, window.backend = "auto"), with the real
 # config of NVIM_CONFIG_REPO and this checkout of the plugin, in catppuccin (dark), ashes (muted
 # dark) and one_light: the list opens, the intro folds and unfolds, `/` search finds a row, `d`
 # filters to duplicated keys, ⏎ jumps to where the map is written, `q` closes, and every cell of
@@ -64,16 +64,16 @@ vim.keymap.set("n", "<leader>zq", menu("echo 'khfix'"), { desc = "khfix wanted r
 vim.keymap.set("n", "<leader>zw", menu("echo 'other'"), { desc = "khfix other row" })
 LUA
 cmd "luafile $LIVE_CONFIG_HOME/nvim/kh_fixture_maps.lua"
-# The core draws the list: no silent fallback to the built-in one.
-rx "luaeval('(function() require(\"keymap-helper.config\").get().window.backend = \"core\" return 1 end)()')" >/dev/null
+# The default config (window.backend = "auto") draws the list on the core: nothing is forced here.
+expr_is "luaeval('require(\"keymap-helper.config\").get().window.backend')" auto
 expr_is "luaeval('require(\"keymap-helper.ui.list\").backend()')" core
 
-# The built-in list when the binary is missing: one warning, a list that opens.
+# The built-in list when the binary is missing: silently (auto), and a list that opens.
 rx "luaeval('(function() require(\"opentui.config\").get().bin = \"/nonexistent/opentui-nvim\" return 1 end)()')" >/dev/null
 expr_is "luaeval('(require(\"keymap-helper.ui.list\").backend())')" legacy
 cmd 'KeymapHelper' 2
 on_screen 'How to read this list'
-on_screen 'using the built-in list'
+off_screen 'using the built-in list'
 rx "luaeval('(function() require(\"keymap-helper\").close() require(\"opentui.config\").get().bin = nil return 1 end)()')" >/dev/null
 expr_is "luaeval('(require(\"keymap-helper.ui.list\").backend())')" core
 smoke_keys Escape
@@ -87,7 +87,7 @@ for theme in catppuccin ashes one_light; do
 
   cmd 'KeymapHelper' 3.5
   smoke_reject 'E[0-9]+:'
-  on_screen 'How to read this window'
+  on_screen 'How to read this list'
   on_screen 'Custom'
   on_screen 'd dups'
   on_screen 'q close'
@@ -131,7 +131,7 @@ for theme in catppuccin ashes one_light; do
     sleep 1
     smoke_keys Enter
     sleep 2
-    off_screen 'How to read this window'
+    off_screen 'How to read this list'
     f=$(rx "expand('%:t')")
     case "$f" in *.lua) echo "  ok    ⏎ jumped to $f line $(rx "line('.')")";; *) fail "⏎ did not open a Lua file, buffer is '$f'";; esac
     # back to the plain file, so the code just opened is not behind the window in the next theme
@@ -154,7 +154,7 @@ for theme in catppuccin ashes one_light; do
   else
     smoke_keys q
     sleep 1.2
-    off_screen 'How to read this window'
+    off_screen 'How to read this list'
   fi
   smoke_keys Escape
   sleep 0.5
