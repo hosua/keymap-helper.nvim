@@ -3,7 +3,7 @@
 local function rows(list)
   local out = {}
   for _, r in ipairs(list) do
-    out[#out + 1] = { modes = r[1], lhs = r[2], desc = r[3], loc = r[4] }
+    out[#out + 1] = { modes = r[1], lhs = r[2], desc = r[3] }
   end
   return out
 end

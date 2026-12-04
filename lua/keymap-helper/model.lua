@@ -14,7 +14,6 @@ local group = require "keymap-helper.group"
 --- @field modes string
 --- @field lhs string
 --- @field desc string
---- @field loc KeymapHelperLocation|nil where the map is written, when known
 
 --- @class KeymapHelperGroup
 --- @field title string|nil nil = rows sit directly under the section title
@@ -30,6 +29,7 @@ local group = require "keymap-helper.group"
 
 --- @class KeymapHelperState
 --- @field sections KeymapHelperSectionState[]
+--- @field locs table<string, KeymapHelperLocation>|nil mode .. displayed lhs -> where the map is written
 --- @field intro KeymapHelperIntro|nil
 --- @field intro_collapsed boolean initial fold state of the intro
 
@@ -199,7 +199,6 @@ local function assign(cfg, data, normalize, display)
           group = fh and fh.group or origin.group,
           order = fh and fh.order or origin.order,
           plugin = origin.plugin,
-          loc = live.loc,
         })
         break
       end
@@ -214,7 +213,6 @@ local function assign(cfg, data, normalize, display)
         group = origin.group,
         order = origin.order,
         plugin = origin.plugin,
-        loc = live.loc,
       })
     end
   end
@@ -245,6 +243,14 @@ end
 --- @return KeymapHelperState
 function M.build(cfg, data, normalize, display, env)
   local items = assign(cfg, data, normalize, display)
+  -- Where each live map is written, by mode and displayed key. Beside the rows, not in them:
+  -- rows are what the analysis specs compare.
+  local locs = {}
+  for _, live in ipairs(data.live) do
+    if live.loc then
+      locs[live.mode .. display(live.lhs)] = live.loc
+    end
+  end
   local wk_groups = data.wk_groups or {}
 
   local sections = {}
@@ -272,6 +278,7 @@ function M.build(cfg, data, normalize, display, env)
 
   return {
     sections = sections,
+    locs = locs,
     intro = intro,
     intro_collapsed = intro ~= nil and cfg.intro.collapsed == true,
   }

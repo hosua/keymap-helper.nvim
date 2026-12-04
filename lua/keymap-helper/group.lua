@@ -9,7 +9,6 @@ local M = {}
 --- @field group string|nil file header or origin.group
 --- @field order integer|nil file position or origin.order
 --- @field plugin string|nil
---- @field loc KeymapHelperLocation|nil
 
 M.MODE_ORDER = { n = 1, i = 2, v = 3, x = 4, s = 5, o = 6, t = 7, c = 8, l = 9 }
 
@@ -106,7 +105,7 @@ local function rows_of(items)
   table.sort(sorted, item_less)
   local rows = {}
   for _, it in ipairs(sorted) do
-    table.insert(rows, { modes = M.mode_list(it.modes), lhs = it.lhs, desc = it.desc, loc = it.loc })
+    table.insert(rows, { modes = M.mode_list(it.modes), lhs = it.lhs, desc = it.desc })
   end
   return rows
 end

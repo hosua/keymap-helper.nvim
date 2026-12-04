@@ -71,11 +71,25 @@ function M.duplicates(state)
   return ids
 end
 
+--- Where a row's map is written: the first of its modes that has a recorded location.
+--- @param locs table<string, KeymapHelperLocation>|nil
+--- @param row KeymapHelperRow
+--- @return KeymapHelperLocation|nil
+local function loc_of(locs, row)
+  for mode in row.modes:gmatch "[^,]+" do
+    local loc = locs and locs[mode .. row.lhs]
+    if loc then
+      return loc
+    end
+  end
+end
+
 --- Rows of one section.
+--- @param locs table<string, KeymapHelperLocation>|nil
 --- @param section KeymapHelperSectionState
 --- @param only table<string, boolean>|nil keep only these row ids (the duplicates filter)
 --- @return table[]
-local function rows_of(section, only)
+local function rows_of(locs, section, only)
   local out = {}
   for g, group in ipairs(section.groups) do
     local rows = {}
@@ -88,7 +102,7 @@ local function rows_of(section, only)
           lhs = keydisplay.lhs(row.lhs),
           label = row.desc or "",
           kind = "map",
-          data = { lhs = row.lhs, modes = row.modes, loc = row.loc },
+          data = { lhs = row.lhs, modes = row.modes, loc = loc_of(locs, row) },
         }
       end
     end
@@ -130,7 +144,7 @@ function M.build(state, view, opts)
       id = M.section_id(section.id),
       title = title,
       collapsed = folded(section.id, section.collapsed),
-      rows = rows_of(section, opts.only),
+      rows = rows_of(state.locs, section, opts.only),
     }
   end
 

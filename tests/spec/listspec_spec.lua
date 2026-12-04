@@ -47,15 +47,12 @@ describe("listspec.build", function()
   it("puts mode letters, the displayed key and the description in their own fields", function()
     local row = spec.sections[1].rows[3]
     eq("kind", "kind")
-    eq(
-      {
-        mode = "n,x",
-        lhs = "<leader>q",
-        label = "quit the window, or the editor when it is the last one",
-        kind = "map",
-      },
-      { mode = row.mode, lhs = row.lhs, label = row.label, kind = row.kind }
-    )
+    eq({
+      mode = "n,x",
+      lhs = "<leader>q",
+      label = "quit the window, or the editor when it is the last one",
+      kind = "map",
+    }, { mode = row.mode, lhs = row.lhs, label = row.label, kind = row.kind })
     -- the key column uses the same icons as the old list
     eq("<leader>⏎", spec.sections[1].rows[4].lhs)
   end)
@@ -90,7 +87,7 @@ describe("listspec.build", function()
     end
     local with_loc =
       dofile(vim.fn.fnamemodify(debug.getinfo(1, "S").source:gsub("^@", ""), ":p:h:h") .. "/fixtures/list_state.lua")()
-    with_loc.sections[1].groups[1].rows[1].loc = { file = "/c/a.lua", line = 5 }
+    with_loc.locs = { ["n;"] = { file = "/c/a.lua", line = 5 } }
     local s2 = listspec.build(with_loc, nil)
     eq({ file = "/c/a.lua", line = 5 }, s2.sections[1].rows[2].data.loc)
   end)
