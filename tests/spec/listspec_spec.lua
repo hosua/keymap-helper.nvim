@@ -3,6 +3,15 @@ local model = require "keymap-helper.model"
 local state =
   dofile(vim.fn.fnamemodify(debug.getinfo(1, "S").source:gsub("^@", ""), ":p:h:h") .. "/fixtures/list_state.lua")()
 
+--- The rows of a section, group by group.
+local function flat(section)
+  local out = {}
+  for _, g in ipairs(section.groups) do
+    vim.list_extend(out, g.rows)
+  end
+  return out
+end
+
 describe("listspec.build", function()
   local view = model.initial_view(state)
   local spec = listspec.build(state, view, { title = " Keymaps " })
@@ -17,15 +26,18 @@ describe("listspec.build", function()
     eq(true, norm.search)
   end)
 
-  it("has one section per state section, titled with its subtitle", function()
+  it("has one section per state section, with its subtitle as a field", function()
     eq(
       { "s1", "s2", "s3" },
       vim.tbl_map(function(s)
         return s.id
       end, spec.sections)
     )
-    eq("Custom  ·  lua/mappings.lua", spec.sections[1].title)
-    eq("Default  ·  everything else with a description", spec.sections[3].title)
+    eq("Custom", spec.sections[1].title)
+    eq("lua/mappings.lua", spec.sections[1].subtitle)
+    eq("Default", spec.sections[3].title)
+    eq("everything else with a description", spec.sections[3].subtitle)
+    eq("inline", spec.section_style)
   end)
 
   it("takes each section's fold from the view", function()
@@ -45,7 +57,7 @@ describe("listspec.build", function()
   end)
 
   it("puts mode letters, the displayed key and the description in their own fields", function()
-    local row = spec.sections[1].rows[3]
+    local row = flat(spec.sections[1])[2]
     eq({
       mode = "n,x",
       lhs = "<leader>q",
@@ -53,13 +65,17 @@ describe("listspec.build", function()
       kind = "map",
     }, { mode = row.mode, lhs = row.lhs, label = row.label, kind = row.kind })
     -- the key column uses the same icons as the old list
-    eq("<leader>⏎", spec.sections[1].rows[4].lhs)
+    eq("<leader>⏎", flat(spec.sections[1])[3].lhs)
   end)
 
-  it("keeps group titles as rows ahead of their rows, in order", function()
-    local labels = vim.tbl_map(function(r)
-      return r.kind == "group" and ("# " .. r.label) or r.lhs
-    end, spec.sections[1].rows)
+  it("keeps group titles as core groups ahead of their rows, in order", function()
+    local labels = {}
+    for _, g in ipairs(spec.sections[1].groups) do
+      labels[#labels + 1] = "# " .. g.title
+      for _, r in ipairs(g.rows) do
+        labels[#labels + 1] = r.lhs
+      end
+    end
     eq({
       "# General",
       ";",
@@ -76,10 +92,18 @@ describe("listspec.build", function()
     }, labels)
   end)
 
+  it("sends the layout fields the core needs for the old frame", function()
+    eq({ mode = 5, lhs_max = 22 }, spec.row_columns)
+    eq(24, spec.label_min)
+    eq(96, spec.max_width)
+    eq(130, listspec.build(state, view, { max_width = 130 }).max_width)
+    eq("auto", spec.columns)
+  end)
+
   it("gives every row a unique id and keeps the location as data", function()
     local seen = {}
     for _, s in ipairs(spec.sections) do
-      for _, r in ipairs(s.rows) do
+      for _, r in ipairs(flat(s)) do
         ok(not seen[r.id], "duplicate id " .. r.id)
         seen[r.id] = true
       end
@@ -88,11 +112,21 @@ describe("listspec.build", function()
       dofile(vim.fn.fnamemodify(debug.getinfo(1, "S").source:gsub("^@", ""), ":p:h:h") .. "/fixtures/list_state.lua")()
     with_loc.locs = { ["n;"] = { file = "/c/a.lua", line = 5 } }
     local s2 = listspec.build(with_loc, nil)
-    eq({ file = "/c/a.lua", line = 5 }, s2.sections[1].rows[2].data.loc)
+    eq({ file = "/c/a.lua", line = 5 }, flat(s2.sections[1])[1].data.loc)
   end)
 
-  it("turns the intro into lines and drops it when the state has none", function()
-    eq(state.intro.lines, spec.intro)
+  it("turns the intro into styled lines with its title and fold, and drops it when absent", function()
+    eq(#state.intro.rows, #spec.intro)
+    eq(state.intro.title, spec.intro_title)
+    eq(false, spec.intro_collapsed)
+    local modes = spec.intro[4]
+    eq(8, modes.hang)
+    eq({ "Modes   ", "section" }, { modes.segs[1][1], modes.segs[1][2] })
+    eq({ "n", "mode" }, modes.segs[2])
+    eq({ " · ", "desc", true }, modes.segs[4])
+    eq({}, spec.intro[3].segs)
+    local folded = listspec.build(state, { collapsed = { intro = true } })
+    eq(true, folded.intro_collapsed)
     local bare = { sections = state.sections }
     eq(nil, listspec.build(bare, nil).intro)
   end)
@@ -121,13 +155,9 @@ describe("listspec.duplicates", function()
   it("filters the rows and drops groups left empty", function()
     local only = listspec.duplicates(state)
     local spec = listspec.build(state, nil, { only = only })
-    eq(
-      { "Git", "<leader>gb" },
-      vim.tbl_map(function(r)
-        return r.kind == "group" and r.label or r.lhs
-      end, spec.sections[1].rows)
-    )
-    eq(0, #spec.sections[2].rows)
-    eq(1, #spec.sections[3].rows)
+    eq({ "Git", "<leader>gb" }, { spec.sections[1].groups[1].title, spec.sections[1].groups[1].rows[1].lhs })
+    eq(1, #spec.sections[1].groups)
+    eq(0, #spec.sections[2].groups)
+    eq(1, #flat(spec.sections[3]))
   end)
 end)

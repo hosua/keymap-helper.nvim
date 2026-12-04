@@ -20,4 +20,7 @@ require("keymap-helper").setup {
     { title = "Default", rest = true, collapsed = true },
   },
   hint = { timeout_ms = 60000 },
+  -- these smokes assert the built-in renderer's chrome (⏎ toggle, its legend); the core's list is
+  -- covered by tests/live/list_core.sh and the frame parity spec
+  window = { backend = "legacy" },
 }

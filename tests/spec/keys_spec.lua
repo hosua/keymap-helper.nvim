@@ -105,7 +105,12 @@ describe("popup.nvim feature check", function()
       vim.notify = function(msg, level)
         seen = { msg, level }
       end
+      -- the built-in list is the one that needs popup.legend; "auto" would pick the core
+      local cfg = require("keymap-helper.config").get()
+      local backend = cfg.window.backend
+      cfg.window.backend = "legacy"
       local win = require("keymap-helper").show()
+      cfg.window.backend = backend
       vim.notify = notify
       eq(nil, win)
       eq(vim.log.levels.ERROR, seen[2])
