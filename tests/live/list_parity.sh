@@ -83,6 +83,7 @@ done
 [ "$bad" = 0 ] || fail "the core's list is not the built-in list (diffs in $OUT)"
 
 # ⏎ on <leader>fg through the core path lands on the map call, not on a comment that names the key
+smoke_stop
 live_nvim 170 50 "$LIVE_PROJ/a.txt"
 smoke_keys ":call writefile([v:servername], '$srv')" Enter
 backend core
