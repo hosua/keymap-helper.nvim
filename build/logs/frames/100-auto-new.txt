@@ -20,7 +20,3 @@
     n     <leader>sv split vertically               n     <leader>sr restore session
     n     <leader>sh split horizontally             n     <leader>sd delete a session and ev…
     n     <A-h>      focus the left split
-                                                  ▸ Default (5)  ·  everything else with a d…
-  Git
-    n     <leader>gb blame the current line
-    n     <leader>gd diff against HEAD

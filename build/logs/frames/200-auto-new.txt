@@ -20,7 +20,3 @@
     n     <leader>sv split vertically                                             n     <leader>sr restore session
     n     <leader>sh split horizontally                                           n     <leader>sd delete a session and every file it remembered
     n     <A-h>      focus the left split
-                                                                                ▸ Default (5)  ·  everything else with a description
-  Git
-    n     <leader>gb blame the current line
-    n     <leader>gd diff against HEAD
