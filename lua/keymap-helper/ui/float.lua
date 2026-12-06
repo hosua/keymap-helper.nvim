@@ -139,7 +139,16 @@ function M.open_list(state, view, opts)
     footer_pos = "center",
     border = "rounded",
     filetype = "keymap-helper",
-    winhl = "EndOfBuffer:",
+    -- Search matches use opentui's readable search groups when the core has them (light themes
+    -- paint light text on yellow otherwise).
+    winhl = (function()
+      local ok, theme = pcall(require, "opentui.theme")
+      if ok and type(theme.SEARCH_WINHL) == "string" and theme.SEARCH_WINHL ~= "" then
+        pcall(theme.resolve)
+        return "EndOfBuffer:," .. theme.SEARCH_WINHL
+      end
+      return "EndOfBuffer:"
+    end)(),
     -- winfixbuf makes :buffer in the list window an error instead of
     -- swapping the list's buffer out from under it. The selected row is
     -- drawn by extmarks (two columns share a line), so no cursorline.
