@@ -4,6 +4,7 @@
 // backgrounds it is drawn on. `C` is one mutable object so rows.ts stays a set of pure functions
 // of the state: it is refilled before each render, never during one.
 import { C as BASE, CATEGORY_COLORS as BASE_CATS, levelColor as baseLevel, modeColor as baseMode } from "opentui-nvim/palette";
+import type { Row } from "opentui-nvim/rows";
 import type { Tokens } from "opentui-nvim/theme";
 
 export const MIN_CONTRAST = 4.5;
@@ -11,6 +12,7 @@ export const MIN_CONTRAST = 4.5;
 export const C: { -readonly [K in keyof typeof BASE]: string } = { ...BASE };
 export const CATEGORY_COLORS: string[] = [...BASE_CATS];
 let MODES: Record<string, string> | null = null;
+let SEL_FG: string | null = null;
 
 const rgb = (h: string): [number, number, number] =>
   [1, 3, 5].map((i) => Number.parseInt(h.slice(i, i + 2), 16)) as [number, number, number];
@@ -62,11 +64,13 @@ export function applyTokens(t: Tokens): void {
     right: mix(t.bg, t.fg, 0.07),
     bar: mix(t.bg, t.fg, 0.1),
   };
-  const all = [...new Set([...Object.values(bgs), t.select_bg])];
+  SEL_FG = t.select_fg;
+  const cursorBlur = mix(t.bg, t.select_bg, 0.55);
+  const all = [...new Set([...Object.values(bgs), t.select_bg, cursorBlur])];
   const on = (c: string) => ensure(strong(c), all, pole);
   Object.assign(C, bgs, {
     cursorFocus: t.select_bg,
-    cursorBlur: mix(t.bg, t.fg, 0.12),
+    cursorBlur: mix(t.bg, t.select_bg, 0.55),
     range: mix(t.bg, t.info, 0.18),
     text: on(t.fg),
     grey: on(t.desc),
@@ -106,4 +110,23 @@ export function resetTokens(): void {
   CATEGORY_COLORS.length = 0;
   CATEGORY_COLORS.push(...BASE_CATS);
   MODES = null;
+  SEL_FG = null;
 }
+
+/**
+ * Last word on legibility: with a theme applied, every segment that sets a background gets a
+ * foreground that reads on it (the selection band takes the theme's `select_fg`; anything else
+ * that is still under 4.5:1 is moved towards the readable pole). Standalone rows are untouched.
+ */
+export function legible(row: Row): Row {
+  if (!MODES) return row;
+  return row.map((seg) => {
+    if (!seg.bg) return seg;
+    const fg = seg.fg ?? C.text;
+    const pole = contrast("#ffffff", seg.bg) >= contrast("#000000", seg.bg) ? "#ffffff" : "#000000";
+    if (seg.bg === C.cursorFocus && SEL_FG) return { ...seg, fg: ensure(SEL_FG, [seg.bg], pole) };
+    if (contrast(fg, seg.bg) >= MIN_CONTRAST) return seg;
+    return { ...seg, fg: ensure(fg, [seg.bg], pole) };
+  });
+}
+export const legibleRows = (rows: Row[]): Row[] => rows.map(legible);

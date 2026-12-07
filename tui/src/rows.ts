@@ -563,3 +563,29 @@ export function missingRows(s: State, h: number, w: number): Row[] {
   out.push(messageRow(s, w));
   return out.slice(0, h - 1);
 }
+
+/** A pane's title bar: bold title left, count right, on the bar colour. */
+export function paneHeader(title: string, right: string, w: number, active: boolean): Row {
+  const left = ` ${title}`;
+  const gap = Math.max(1, w - width(left) - width(right) - 1);
+  return fit(
+    [
+      { t: left, fg: active ? C.text : C.grey, bold: true, bg: C.bar },
+      { t: " ".repeat(gap), bg: C.bar },
+      { t: `${right} `, fg: C.grey, bg: C.bar },
+    ],
+    w,
+    C.bar,
+  );
+}
+
+/** What the window's border legend shows: the mode's legend without the options key (Truecolor is the core's). In the normal mode the short footer set, so it fits. */
+export function windowLegend(s: State): LegendItem[] {
+  const items = legendItems(s);
+  return (items === L.NORMAL ? L.NORMAL_FOOTER : items).filter(([k]) => k !== "O");
+}
+
+/** Keys that must survive a narrow window (save, undo, move) get priority 0; the rest drop from the end. */
+export function priorityOf(key: string, index: number): number {
+  return key === "w" || key === "u ^r" || key === "j k" ? 0 : index + 1;
+}

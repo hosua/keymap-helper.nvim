@@ -1,6 +1,7 @@
 import { afterAll, expect, test } from "bun:test";
 import { DEFAULT_TOKENS } from "opentui-nvim/theme";
-import { applyTokens, C, CATEGORY_COLORS, contrast, modeColor, resetTokens } from "../src/palette.ts";
+import { applyTokens, C, CATEGORY_COLORS, contrast, legible, modeColor, resetTokens } from "../src/palette.ts";
+import { priorityOf } from "../src/rows.ts";
 
 // catppuccin (dark), ashes (dark, low contrast) and one_light, as the tokens the core resolves for them.
 const THEMES = {
@@ -77,4 +78,22 @@ for (const [name, tokens] of Object.entries(THEMES)) {
     for (const f of fgs) for (const b of bgs) expect(contrast(f, b)).toBeGreaterThanOrEqual(4.5);
   });
 }
+
+for (const [name, tokens] of Object.entries(THEMES)) {
+  test(`${name}: the selection band takes select_fg and any segment is legible`, () => {
+    applyTokens(tokens);
+    const [sel] = legible([{ t: "x", fg: "#808080", bg: C.cursorFocus }]);
+    expect(sel?.fg).toBeDefined();
+    expect(contrast(sel?.fg as string, C.cursorFocus)).toBeGreaterThanOrEqual(4.5);
+    const [any] = legible([{ t: "x", fg: "#101010", bg: "#2a2a35" }]);
+    expect(contrast(any?.fg as string, "#2a2a35")).toBeGreaterThanOrEqual(4.5);
+  });
+}
+
+test("narrow window legend keeps save, undo and move", () => {
+  expect(priorityOf("w", 5)).toBe(0);
+  expect(priorityOf("u ^r", 4)).toBe(0);
+  expect(priorityOf("m", 3)).toBeGreaterThan(0);
+});
+
 afterAll(resetTokens);
