@@ -20,8 +20,9 @@ export interface Layout {
 export const MIN_W = 60;
 export const MIN_H = 14;
 
-export function layout(size: Size): Layout {
-  const legendRows = grid(NORMAL, size.w).rows;
+/** `embedded`: the legend lives in the window's border (ui.app), so the screen reserves no rows for it. */
+export function layout(size: Size, embedded = false): Layout {
+  const legendRows = embedded ? 0 : grid(NORMAL, size.w).rows;
   const paneH = Math.max(2, size.h - 2 - legendRows); // top bar and message line
   const leftW = clamp(Math.floor(size.w * 0.25), 20, 32);
   const rightW = clamp(Math.floor(size.w * 0.34), 24, 64);
