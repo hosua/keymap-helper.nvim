@@ -24,7 +24,7 @@ sleep 3
 chk smoke_expect 'keymap-helper edit'
 chk smoke_expect 'Categories'
 chk smoke_expect 'Details'
-chk smoke_expect 'jump conflict'
+# (the legend lives in the window border now and drops entries when narrow, so no body-text check for ]c)
 # The float's bottom border carries the short normal-mode legend, written with icons.
 chk smoke_expect '␣ mark'
 chk smoke_reject '<CR>|<Space>'
