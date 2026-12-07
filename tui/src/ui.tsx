@@ -4,24 +4,27 @@ import { useKeyboard, useTerminalDimensions } from "@opentui/react";
 import { keyName } from "opentui-nvim/keys";
 import { scrollTop } from "opentui-nvim/layout";
 import { publishLegend } from "opentui-nvim/legend";
+import type { Row } from "opentui-nvim/rows";
 import { paint } from "opentui-nvim/truecolor";
-import { Line, PaneHeader, Popup, Rows, TooSmall } from "opentui-nvim/ui";
+import { Line, Rows, TooSmall } from "opentui-nvim/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Bridge } from "./bridge.ts";
 import { layout, MIN_H, MIN_W } from "./layout.ts";
 import type { Settings } from "./options.ts";
-import { C } from "./palette.ts";
+import { C, legible, legibleRows } from "./palette.ts";
 import {
   categoryRows,
   detailRows,
   entryRows,
   footerLegend,
-  legendItems,
   legendRows,
   messageRow,
   missingRows,
+  paneHeader,
   popup,
+  priorityOf,
   topBar,
+  windowLegend,
 } from "./rows.ts";
 import { categoryAt, docOf, type Effect, type Event, entriesIn, init, type State, update } from "./state.ts";
 import type { Loaded, Missing, Snapshot } from "./types.ts";
@@ -70,6 +73,33 @@ export interface AppProps {
   };
 }
 
+/** The library's Popup, on the themed bar colour (its own box is fixed slate). */
+function ThemedPopup(p: { rows: Row[]; width: number; term: { w: number; h: number }; title?: string; color?: string; tc: boolean }) {
+  const color = paint(p.color ?? C.info, p.tc);
+  return (
+    <box
+      position="absolute"
+      left={Math.max(0, Math.floor((p.term.w - p.width) / 2))}
+      top={Math.max(1, Math.floor((p.term.h - p.rows.length - 2) / 3))}
+      width={p.width}
+      height={p.rows.length + 2}
+      border
+      borderStyle="rounded"
+      borderColor={color}
+      title={p.title}
+      titleColor={color}
+      backgroundColor={paint(C.bar, p.tc)}
+    >
+      <Rows tc={p.tc} rows={p.rows} />
+    </box>
+  );
+}
+
+/** A pane's title bar in the theme's colours (the library's own uses its fixed slate bar). */
+function ThemedHeader(p: { title: string; right?: string; width: number; active?: boolean; bg: string; tc: boolean }) {
+  return <Line tc={p.tc} row={legible(paneHeader(p.title, p.right ?? "", p.width, p.active ?? true))} />;
+}
+
 export function App({ initial, bridge, onQuit, snapshot, settings, onSettings, embedded }: AppProps) {
   const term = useTerminalDimensions();
   const width = embedded ? embedded.size.w : term.width;
@@ -104,11 +134,11 @@ export function App({ initial, bridge, onQuit, snapshot, settings, onSettings, e
 
   // The lib's usePublishLegend hook would run on the lib checkout's own copy of React under
   // `bun test` (two copies, no dispatcher), so the effect lives here; the binary has one React.
-  const footer = embedded ? legendItems(state).filter(([k]) => k !== "O") : footerLegend(state, width);
+  const footer = embedded ? windowLegend(state) : footerLegend(state, width);
   const footerKey = JSON.stringify(footer);
   // biome-ignore lint/correctness/useExhaustiveDependencies: `footerKey` is the content of `footer`
   useEffect(() => {
-    if (embedded) embedded.onLegend(footer.map(([key, desc]) => ({ key, desc })));
+    if (embedded) embedded.onLegend(footer.map(([key, desc], i) => ({ key, desc, priority: priorityOf(key, i) })));
     else publishLegend(footer);
   }, [footerKey]);
 
@@ -125,19 +155,21 @@ export function App({ initial, bridge, onQuit, snapshot, settings, onSettings, e
   if (width < MIN_W || height < MIN_H) return <TooSmall size={size} min={{ w: MIN_W, h: MIN_H }} tc={tc} />;
   const l = layout(size, !!embedded);
   const pop = popup(state, size);
-  const top = <Line tc={tc} row={topBar(state, width)} />;
+  const top = <Line tc={tc} row={legible(topBar(state, width))} />;
   const bottom = (
     <>
-      <Line tc={tc} row={messageRow(state, width)} />
+      <Line tc={tc} row={legible(messageRow(state, width))} />
       {!embedded && <Rows tc={tc} rows={legendRows(state, width, l.legendRows)} />}
     </>
   );
-  const popupBox = pop && <Popup rows={pop.rows} width={pop.width} term={size} title={pop.title} color={pop.color} tc={tc} />;
+  const popupBox = pop && (
+    <ThemedPopup rows={legibleRows(pop.rows)} width={pop.width} term={size} title={pop.title} color={pop.color} tc={tc} />
+  );
 
   if (state.screen === "missing") {
     return (
       <box flexDirection="column" width={width} height={height} backgroundColor={px(C.page)}>
-        <Rows tc={tc} rows={missingRows(state, height, width)} />
+        <Rows tc={tc} rows={legibleRows(missingRows(state, height, width))} />
         {!embedded && <Rows tc={tc} rows={legendRows(state, width, l.legendRows)} />}
         {popupBox}
       </box>
@@ -155,7 +187,7 @@ export function App({ initial, bridge, onQuit, snapshot, settings, onSettings, e
       {top}
       <box flexDirection="row" height={l.paneH} flexShrink={0}>
         <box flexDirection="column" width={l.leftW} height={l.paneH} flexShrink={0} backgroundColor={px(C.left)} onMouseScroll={wheel}>
-          <PaneHeader
+          <ThemedHeader
             title="Categories"
             right={String(doc.categories.length)}
             width={l.leftW}
@@ -163,10 +195,14 @@ export function App({ initial, bridge, onQuit, snapshot, settings, onSettings, e
             bg={C.left}
             tc={tc}
           />
-          <Rows tc={tc} rows={categoryRows(state, l)} onClickRow={(i) => send({ type: "select", pane: "cats", index: catTop + i })} />
+          <Rows
+            tc={tc}
+            rows={legibleRows(categoryRows(state, l))}
+            onClickRow={(i) => send({ type: "select", pane: "cats", index: catTop + i })}
+          />
         </box>
         <box flexDirection="column" width={l.midW} height={l.paneH} flexShrink={0} backgroundColor={px(C.mid)} onMouseScroll={wheel}>
-          <PaneHeader
+          <ThemedHeader
             title={cat?.title ?? ""}
             right={`${list.length ? state.ui.entIdx + 1 : 0}/${list.length}`}
             width={l.midW}
@@ -174,11 +210,15 @@ export function App({ initial, bridge, onQuit, snapshot, settings, onSettings, e
             bg={C.mid}
             tc={tc}
           />
-          <Rows tc={tc} rows={entryRows(state, l)} onClickRow={(i) => send({ type: "select", pane: "entries", index: entTop + i })} />
+          <Rows
+            tc={tc}
+            rows={legibleRows(entryRows(state, l))}
+            onClickRow={(i) => send({ type: "select", pane: "entries", index: entTop + i })}
+          />
         </box>
         <box flexDirection="column" width={l.rightW} height={l.paneH} flexShrink={0} backgroundColor={px(C.right)}>
-          <PaneHeader title="Details" width={l.rightW} active={false} bg={C.right} tc={tc} />
-          <Rows tc={tc} rows={detailRows(state, l)} />
+          <ThemedHeader title="Details" width={l.rightW} active={false} bg={C.right} tc={tc} />
+          <Rows tc={tc} rows={legibleRows(detailRows(state, l))} />
         </box>
       </box>
       {bottom}
