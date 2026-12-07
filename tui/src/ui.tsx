@@ -4,13 +4,13 @@ import { useKeyboard, useTerminalDimensions } from "@opentui/react";
 import { keyName } from "opentui-nvim/keys";
 import { scrollTop } from "opentui-nvim/layout";
 import { publishLegend } from "opentui-nvim/legend";
-import { C } from "opentui-nvim/palette";
 import { paint } from "opentui-nvim/truecolor";
 import { Line, PaneHeader, Popup, Rows, TooSmall } from "opentui-nvim/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Bridge } from "./bridge.ts";
 import { layout, MIN_H, MIN_W } from "./layout.ts";
 import type { Settings } from "./options.ts";
+import { C } from "./palette.ts";
 import {
   categoryRows,
   detailRows,
@@ -64,6 +64,7 @@ export interface AppProps {
   /** Inside a ui.app window: the window's size, and a sink for the legend (it goes to the border). */
   embedded?: {
     size: { w: number; h: number };
+    truecolor: boolean;
     focused: boolean;
     onLegend: (items: Array<{ key: string; desc: string; priority?: number }>) => void;
   };
@@ -89,7 +90,8 @@ export function App({ initial, bridge, onQuit, snapshot, settings, onSettings, e
   useKeyboard((e) => {
     if (embedded && !embedded.focused) return;
     const key = keyName(e);
-    if (key) send({ type: "key", key });
+    // Inside the core's window colour mode is a core setting: the editor has no options screen.
+    if (key && !(embedded && key === "O")) send({ type: "key", key });
   });
 
   useEffect(() => {
@@ -102,7 +104,7 @@ export function App({ initial, bridge, onQuit, snapshot, settings, onSettings, e
 
   // The lib's usePublishLegend hook would run on the lib checkout's own copy of React under
   // `bun test` (two copies, no dispatcher), so the effect lives here; the binary has one React.
-  const footer = embedded ? legendItems(state) : footerLegend(state, width);
+  const footer = embedded ? legendItems(state).filter(([k]) => k !== "O") : footerLegend(state, width);
   const footerKey = JSON.stringify(footer);
   // biome-ignore lint/correctness/useExhaustiveDependencies: `footerKey` is the content of `footer`
   useEffect(() => {
@@ -118,7 +120,7 @@ export function App({ initial, bridge, onQuit, snapshot, settings, onSettings, e
   }, [analysing, send]);
 
   const size = { w: width, h: height };
-  const tc = state.settings.truecolor;
+  const tc = embedded ? embedded.truecolor : state.settings.truecolor;
   const px = (c: string) => paint(c, tc);
   if (width < MIN_W || height < MIN_H) return <TooSmall size={size} min={{ w: MIN_W, h: MIN_H }} tc={tc} />;
   const l = layout(size, !!embedded);
