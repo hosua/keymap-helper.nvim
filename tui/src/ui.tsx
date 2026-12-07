@@ -11,7 +11,18 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Bridge } from "./bridge.ts";
 import { layout, MIN_H, MIN_W } from "./layout.ts";
 import type { Settings } from "./options.ts";
-import { categoryRows, detailRows, entryRows, footerLegend, legendRows, messageRow, missingRows, popup, topBar } from "./rows.ts";
+import {
+  categoryRows,
+  detailRows,
+  entryRows,
+  footerLegend,
+  legendItems,
+  legendRows,
+  messageRow,
+  missingRows,
+  popup,
+  topBar,
+} from "./rows.ts";
 import { categoryAt, docOf, type Effect, type Event, entriesIn, init, type State, update } from "./state.ts";
 import type { Loaded, Missing, Snapshot } from "./types.ts";
 
@@ -50,10 +61,18 @@ export interface AppProps {
   settings?: Settings;
   /** Called with the new options whenever one is changed, so the caller can save them. */
   onSettings?: (s: Settings) => void;
+  /** Inside a ui.app window: the window's size, and a sink for the legend (it goes to the border). */
+  embedded?: {
+    size: { w: number; h: number };
+    focused: boolean;
+    onLegend: (items: Array<{ key: string; desc: string; priority?: number }>) => void;
+  };
 }
 
-export function App({ initial, bridge, onQuit, snapshot, settings, onSettings }: AppProps) {
-  const { width, height } = useTerminalDimensions();
+export function App({ initial, bridge, onQuit, snapshot, settings, onSettings, embedded }: AppProps) {
+  const term = useTerminalDimensions();
+  const width = embedded ? embedded.size.w : term.width;
+  const height = embedded ? embedded.size.h : term.height;
   const [state, setState] = useState<State>(() => init(initial, { w: width, h: height }, settings));
   const ref = useRef(state);
 
@@ -68,6 +87,7 @@ export function App({ initial, bridge, onQuit, snapshot, settings, onSettings }:
   );
 
   useKeyboard((e) => {
+    if (embedded && !embedded.focused) return;
     const key = keyName(e);
     if (key) send({ type: "key", key });
   });
@@ -82,11 +102,12 @@ export function App({ initial, bridge, onQuit, snapshot, settings, onSettings }:
 
   // The lib's usePublishLegend hook would run on the lib checkout's own copy of React under
   // `bun test` (two copies, no dispatcher), so the effect lives here; the binary has one React.
-  const footer = footerLegend(state, width);
+  const footer = embedded ? legendItems(state) : footerLegend(state, width);
   const footerKey = JSON.stringify(footer);
   // biome-ignore lint/correctness/useExhaustiveDependencies: `footerKey` is the content of `footer`
   useEffect(() => {
-    publishLegend(footer);
+    if (embedded) embedded.onLegend(footer.map(([key, desc]) => ({ key, desc })));
+    else publishLegend(footer);
   }, [footerKey]);
 
   const analysing = state.analysis.status === "running";
@@ -100,13 +121,13 @@ export function App({ initial, bridge, onQuit, snapshot, settings, onSettings }:
   const tc = state.settings.truecolor;
   const px = (c: string) => paint(c, tc);
   if (width < MIN_W || height < MIN_H) return <TooSmall size={size} min={{ w: MIN_W, h: MIN_H }} tc={tc} />;
-  const l = layout(size);
+  const l = layout(size, !!embedded);
   const pop = popup(state, size);
   const top = <Line tc={tc} row={topBar(state, width)} />;
   const bottom = (
     <>
       <Line tc={tc} row={messageRow(state, width)} />
-      <Rows tc={tc} rows={legendRows(state, width, l.legendRows)} />
+      {!embedded && <Rows tc={tc} rows={legendRows(state, width, l.legendRows)} />}
     </>
   );
   const popupBox = pop && <Popup rows={pop.rows} width={pop.width} term={size} title={pop.title} color={pop.color} tc={tc} />;
@@ -115,7 +136,7 @@ export function App({ initial, bridge, onQuit, snapshot, settings, onSettings }:
     return (
       <box flexDirection="column" width={width} height={height} backgroundColor={px(C.page)}>
         <Rows tc={tc} rows={missingRows(state, height, width)} />
-        <Rows tc={tc} rows={legendRows(state, width, l.legendRows)} />
+        {!embedded && <Rows tc={tc} rows={legendRows(state, width, l.legendRows)} />}
         {popupBox}
       </box>
     );
