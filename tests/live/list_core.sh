@@ -110,7 +110,7 @@ for theme in catppuccin ashes one_light; do
   smoke_keys Enter
   sleep 1
   on_screen '/pick any picker'
-  on_screen 'n/N next'
+  on_screen '1 of '  # filter mode: the query line carries the match count
   contrast "search"
 
   # duplicates filter: d narrows, the title says so, d again restores
