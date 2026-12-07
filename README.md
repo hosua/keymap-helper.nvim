@@ -166,7 +166,7 @@ The list opens with a "How to read this list" section:
 - The list redraws when the editor is resized.
 - `window.backend` picks who draws the list: `"legacy"` (this plugin's renderer, the
   default for now), `"core"` (the OpenTUI core's `ui.list`, from opentui.nvim; adds `/`
-  search, `⏎` to jump to the map's definition and `d` for duplicated keys) or `"auto"`.
+  search (it narrows the list as you type when the core can, with a match count and `No matches`), `⏎` to jump to the map's definition and `d` for duplicated keys) or `"auto"`.
   With `"core"` and no `opentui-nvim` binary (or no opentui.nvim at all) the list opens in the
   built-in renderer and one warning says why; build the binary with `:OpenTUI build` (needs bun).
 

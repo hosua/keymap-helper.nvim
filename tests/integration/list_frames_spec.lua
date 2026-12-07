@@ -110,4 +110,23 @@ describe("list frames, old renderer vs core", function()
     ok(seen, "no select effect: " .. vim.inspect(effects))
     eq("s1:1:1", seen.row)
   end)
+
+  it("`/` narrows the list as you type and says No matches (core with search_filter)", function()
+    if listspec.search_mode() ~= "filter" then
+      return -- an older core: `/` jumps between matches, there is no filter to test
+    end
+    local state2 = dofile(root .. "/tests/fixtures/list_state.lua")()
+    local spec = listspec.build(state2, view, { title = " Keymaps ", columns = 1 })
+    eq("filter", spec.search)
+    local function shown(typed)
+      local steps = { { key = "/" }, { keys = typed }, { frame = "shot" } }
+      local f = frames.run(bin, spec, { w = 110, h = 60 }, steps)
+      return table.concat(frames.inner(f.shot), "\n")
+    end
+    local narrowed = shown { "e", "n", "t", "e", "r" }
+    ok(narrowed:find("enter", 1, true), narrowed)
+    ok(not narrowed:find("blame the current line", 1, true), "the filter left an unrelated row:\n" .. narrowed)
+    local none = shown { "z", "z", "z", "q", "q", "x" }
+    ok(none:find("No matches", 1, true), none)
+  end)
 end)
