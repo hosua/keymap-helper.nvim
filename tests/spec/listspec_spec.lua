@@ -23,7 +23,7 @@ describe("listspec.build", function()
     end
     local norm, err = specs.check(spec)
     ok(norm, err)
-    eq(true, norm.search)
+    ok(norm.search == true or norm.search == "filter")
   end)
 
   it("has one section per state section, with its subtitle as a field", function()
@@ -131,8 +131,16 @@ describe("listspec.build", function()
     eq(nil, listspec.build(bare, nil).intro)
   end)
 
+  it("searches by filtering only when the core can, else by jumping", function()
+    eq("filter", listspec.search_mode({ search_filter = true }))
+    eq(true, listspec.search_mode({}))
+    eq(true, listspec.search_mode({ search_filter = false }))
+    eq("filter", listspec.build(state, view, { features = { search_filter = true } }).search)
+    eq(true, listspec.build(state, view, { features = {} }).search)
+  end)
+
   it("offers search and the duplicates key, and no key the core reserves", function()
-    eq(true, spec.search)
+    ok(spec.search == true or spec.search == "filter")
     eq("dups", spec.keys[1].action)
     local ok_core, keys = pcall(require, "opentui.keys")
     if ok_core then
