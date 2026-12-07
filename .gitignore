@@ -6,3 +6,4 @@ doc/tags
 tui/node_modules
 tui/.opentui
 .memory/MEMORY.db*
+__pycache__/
