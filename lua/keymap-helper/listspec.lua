@@ -19,6 +19,18 @@ M.KEYS = {
   { key = "d", desc = "dups", action = "dups", priority = 2 },
 }
 
+--- `"filter"` when the installed core narrows the list as you type (`features.search_filter`:
+--- `/` shows a query line, a match count and "No matches"), else plain `true` (jump).
+--- @param features table<string, boolean>|nil defaults to the installed core's
+--- @return true|"filter"
+function M.search_mode(features)
+  if features == nil then
+    local ok, ui = pcall(require, "opentui.ui")
+    features = ok and type(ui) == "table" and ui.features or nil
+  end
+  return features and features.search_filter and "filter" or true
+end
+
 --- Section id the core sees for a state section.
 --- @param id integer|string
 --- @return string
@@ -167,7 +179,7 @@ function M.build(state, view, opts)
     id = M.ID,
     title = opts.title and vim.trim(opts.title) or nil, -- the core pads the title with one space each side
     columns = opts.columns or "auto",
-    search = true,
+    search = M.search_mode(opts.features),
     section_style = "inline",
     row_columns = { mode = M.LAYOUT.mode, lhs_max = M.LAYOUT.lhs_max },
     label_min = M.LAYOUT.label_min,
