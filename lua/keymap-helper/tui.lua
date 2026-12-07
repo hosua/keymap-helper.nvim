@@ -64,7 +64,10 @@ end
 --- Whether the core can run the editor as a `ui.app` (feature flag and the binary).
 --- @return boolean
 function M.core_app_available()
-  local ok, ui = pcall(require, "opentui.ui")
+  local ok, ui = pcall(function()
+    require "opentui"
+    return require "opentui.ui"
+  end)
   if not ok or not (ui.features and ui.features.app) then
     return false
   end
