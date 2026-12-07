@@ -4,7 +4,6 @@
 
 import { scrollTop } from "opentui-nvim/layout";
 import { ANY_KEY, INPUT, type LegendItem, OPTIONS as OPTIONS_LEGEND, PICKER, YES_NO } from "opentui-nvim/legend";
-import { C, CATEGORY_COLORS, levelColor, modeColor } from "opentui-nvim/palette";
 import { blank, clip, fit, legendRows as legend, pad, type Row, type Seg, width } from "opentui-nvim/rows";
 import { type EntryConflict, labelOf, sourceName } from "./conflicts.ts";
 import { blockText, categoryOf } from "./doc.ts";
@@ -12,6 +11,7 @@ import type { Layout } from "./layout.ts";
 import * as L from "./legend.ts";
 import { footerFit } from "./legend.ts";
 import { OPTIONS } from "./options.ts";
+import { C, CATEGORY_COLORS, levelColor, modeColor } from "./palette.ts";
 import { changeCount } from "./plan.ts";
 import {
   callsOf,
@@ -89,7 +89,7 @@ function descOf(e: Entry): string {
 }
 
 const kindTag = (e: Entry) => (e.kind === "raw" ? "raw" : e.kind === "comment" ? "note" : e.lua !== undefined ? "lua" : "rhs");
-const tagColor = (t: string) => (t === "lua" ? "#A78BFA" : t === "raw" || t === "note" ? C.dim : C.grey);
+const tagColor = (t: string) => (t === "lua" ? modeColor("v") : t === "raw" || t === "note" ? C.dim : C.grey);
 
 export function modeBadges(modes: string[] | undefined, bg?: string): Row {
   const row: Row = [];
@@ -291,7 +291,7 @@ export function detailRows(s: State, l: Layout): Row[] {
       "action  ",
       e.lua !== undefined
         ? [
-            { t: "lua", fg: "#A78BFA", bold: true, bg },
+            { t: "lua", fg: modeColor("v"), bold: true, bg },
             { t: ` ${(e.lua.split("\n")[0] ?? "").trim()}`, fg: C.grey, bg },
           ]
         : [

@@ -6,6 +6,7 @@ import { AppWindow, useApp } from "opentui-nvim/app";
 import { useEffect, useMemo, useState } from "react";
 import { createBridge, readSnapshot } from "./bridge.ts";
 import type { Settings } from "./options.ts";
+import { applyTokens } from "./palette.ts";
 import type { Loaded, Missing, Snapshot } from "./types.ts";
 import { App } from "./ui.tsx";
 
@@ -46,6 +47,8 @@ function Editor({ args }: { args: Args }) {
   }, [bridge]);
   // The truecolor choice is the core's (theme.truecolor), not an app setting.
   const settings: Settings = { truecolor: app.theme.truecolor };
+  // The colours follow the colorscheme: refill the palette before this render draws.
+  applyTokens(app.theme.tokens);
   return (
     <AppWindow legend={legend} min={{ w: 60, h: 14 }}>
       {(inner) =>
@@ -56,7 +59,7 @@ function Editor({ args }: { args: Args }) {
             snapshot={snapshot}
             settings={settings}
             onQuit={() => app.close("quit")}
-            embedded={{ size: inner, focused: app.focused, onLegend: setLegend }}
+            embedded={{ size: inner, truecolor: app.theme.truecolor, focused: app.focused, onLegend: setLegend }}
           />
         ) : (
           <text>{failure ?? "loading…"}</text>
