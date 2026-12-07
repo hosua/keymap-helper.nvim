@@ -4,7 +4,6 @@
 
 import { scrollTop } from "opentui-nvim/layout";
 import { ANY_KEY, INPUT, type LegendItem, OPTIONS as OPTIONS_LEGEND, PICKER, YES_NO } from "opentui-nvim/legend";
-import { C, CATEGORY_COLORS, levelColor, modeColor } from "opentui-nvim/palette";
 import { blank, clip, fit, legendRows as legend, pad, type Row, type Seg, width } from "opentui-nvim/rows";
 import { type EntryConflict, labelOf, sourceName } from "./conflicts.ts";
 import { blockText, categoryOf } from "./doc.ts";
@@ -12,6 +11,7 @@ import type { Layout } from "./layout.ts";
 import * as L from "./legend.ts";
 import { footerFit } from "./legend.ts";
 import { OPTIONS } from "./options.ts";
+import { C, CATEGORY_COLORS, levelColor, modeColor } from "./palette.ts";
 import { changeCount } from "./plan.ts";
 import {
   callsOf,
@@ -89,7 +89,7 @@ function descOf(e: Entry): string {
 }
 
 const kindTag = (e: Entry) => (e.kind === "raw" ? "raw" : e.kind === "comment" ? "note" : e.lua !== undefined ? "lua" : "rhs");
-const tagColor = (t: string) => (t === "lua" ? "#A78BFA" : t === "raw" || t === "note" ? C.dim : C.grey);
+const tagColor = (t: string) => (t === "lua" ? modeColor("v") : t === "raw" || t === "note" ? C.dim : C.grey);
 
 export function modeBadges(modes: string[] | undefined, bg?: string): Row {
   const row: Row = [];
@@ -291,7 +291,7 @@ export function detailRows(s: State, l: Layout): Row[] {
       "action  ",
       e.lua !== undefined
         ? [
-            { t: "lua", fg: "#A78BFA", bold: true, bg },
+            { t: "lua", fg: modeColor("v"), bold: true, bg },
             { t: ` ${(e.lua.split("\n")[0] ?? "").trim()}`, fg: C.grey, bg },
           ]
         : [
@@ -562,4 +562,30 @@ export function missingRows(s: State, h: number, w: number): Row[] {
   while (out.length < h - 2) out.push(blank(w, C.page));
   out.push(messageRow(s, w));
   return out.slice(0, h - 1);
+}
+
+/** A pane's title bar: bold title left, count right, on the bar colour. */
+export function paneHeader(title: string, right: string, w: number, active: boolean): Row {
+  const left = ` ${title}`;
+  const gap = Math.max(1, w - width(left) - width(right) - 1);
+  return fit(
+    [
+      { t: left, fg: active ? C.text : C.grey, bold: true, bg: C.bar },
+      { t: " ".repeat(gap), bg: C.bar },
+      { t: `${right} `, fg: C.grey, bg: C.bar },
+    ],
+    w,
+    C.bar,
+  );
+}
+
+/** What the window's border legend shows: the mode's legend without the options key (Truecolor is the core's). In the normal mode the short footer set, so it fits. */
+export function windowLegend(s: State): LegendItem[] {
+  const items = legendItems(s);
+  return (items === L.NORMAL ? L.NORMAL_FOOTER : items).filter(([k]) => k !== "O");
+}
+
+/** Keys that must survive a narrow window (save, undo, move) get priority 0; the rest drop from the end. */
+export function priorityOf(key: string, index: number): number {
+  return key === "w" || key === "u ^r" || key === "j k" ? 0 : index + 1;
 }
