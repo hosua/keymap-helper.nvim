@@ -104,6 +104,18 @@ end
 --- @return KeymapHelperIndex index, { files: integer, capped: boolean } stats
 function M.build(dir, opts, normalize)
   local paths, capped = M.list_files(dir, opts.max_files)
+  -- the cache outlives every open of the list: let go of files that left `dir` (deleted, renamed,
+  -- or past `max_files` now) instead of keeping their parsed maps for the whole session
+  local keep = {}
+  for _, p in ipairs(paths) do
+    keep[p] = true
+  end
+  local prefix = dir .. "/"
+  for path in pairs(cache) do
+    if not keep[path] and path:sub(1, #prefix) == prefix then
+      cache[path] = nil
+    end
+  end
   local parsed = {}
   for _, p in ipairs(paths) do
     local entries = parse_cached(p, opts)
@@ -112,6 +124,16 @@ function M.build(dir, opts, normalize)
     end
   end
   return M.from_parsed(parsed, normalize), { files = #paths, capped = capped }
+end
+
+--- How many files the parse cache holds (tests).
+--- @return integer
+function M.cache_size()
+  local n = 0
+  for _ in pairs(cache) do
+    n = n + 1
+  end
+  return n
 end
 
 return M
