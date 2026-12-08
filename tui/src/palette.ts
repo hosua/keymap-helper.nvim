@@ -114,19 +114,49 @@ export function resetTokens(): void {
 }
 
 /**
+ * Merge neighbouring segments that look the same and drop empty ones. The renderer keeps one
+ * text node (and a native style run) per segment, and a row is drawn from many short pieces
+ * (padding, separators, a key and its gap), so a full screen costs a few MB more than it needs.
+ * The painted cells are identical.
+ */
+export function coalesce(row: Row): Row {
+  const out: Row = [];
+  for (const seg of row) {
+    if (seg.t === "") continue;
+    const last = out[out.length - 1];
+    if (
+      last &&
+      last.fg === seg.fg &&
+      last.bg === seg.bg &&
+      !last.bold === !seg.bold &&
+      !last.italic === !seg.italic &&
+      !last.underline === !seg.underline
+    ) {
+      out[out.length - 1] = { ...last, t: last.t + seg.t, meaning: last.meaning || seg.meaning };
+    } else {
+      out.push(seg);
+    }
+  }
+  return out;
+}
+
+/**
  * Last word on legibility: with a theme applied, every segment that sets a background gets a
  * foreground that reads on it (the selection band takes the theme's `select_fg`; anything else
- * that is still under 4.5:1 is moved towards the readable pole). Standalone rows are untouched.
+ * that is still under 4.5:1 is moved towards the readable pole). Standalone rows keep their colours.
+ * Either way the row leaves with as few segments as draw the same cells (see `coalesce`).
  */
 export function legible(row: Row): Row {
-  if (!MODES) return row;
-  return row.map((seg) => {
-    if (!seg.bg) return seg;
-    const fg = seg.fg ?? C.text;
-    const pole = contrast("#ffffff", seg.bg) >= contrast("#000000", seg.bg) ? "#ffffff" : "#000000";
-    if (seg.bg === C.cursorFocus && SEL_FG) return { ...seg, fg: ensure(SEL_FG, [seg.bg], pole) };
-    if (contrast(fg, seg.bg) >= MIN_CONTRAST) return seg;
-    return { ...seg, fg: ensure(fg, [seg.bg], pole) };
-  });
+  if (!MODES) return coalesce(row);
+  return coalesce(
+    row.map((seg) => {
+      if (!seg.bg) return seg;
+      const fg = seg.fg ?? C.text;
+      const pole = contrast("#ffffff", seg.bg) >= contrast("#000000", seg.bg) ? "#ffffff" : "#000000";
+      if (seg.bg === C.cursorFocus && SEL_FG) return { ...seg, fg: ensure(SEL_FG, [seg.bg], pole) };
+      if (contrast(fg, seg.bg) >= MIN_CONTRAST) return seg;
+      return { ...seg, fg: ensure(fg, [seg.bg], pole) };
+    }),
+  );
 }
 export const legibleRows = (rows: Row[]): Row[] => rows.map(legible);

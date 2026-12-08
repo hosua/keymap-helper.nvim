@@ -66,4 +66,30 @@ describe("index.build", function()
     }, idx)
     eq({ files = 2, capped = false }, stats)
   end)
+
+  it("lets go of a file that left the directory instead of caching it for the session", function()
+    local tmp = vim.fn.tempname()
+    vim.fn.mkdir(tmp, "p")
+    local a, b = tmp .. "/a.lua", tmp .. "/b.lua"
+    vim.fn.writefile({ 'map("n", "<leader>a", ":a<cr>", { desc = "a" })' }, a)
+    vim.fn.writefile({ 'map("n", "<leader>b", ":b<cr>", { desc = "b" })' }, b)
+    local opts = {
+      header_pattern = config.defaults.header_pattern,
+      map_functions = config.defaults.map_functions,
+      max_files = 50,
+    }
+    index.build(dir, opts, ident)
+    local before = index.cache_size()
+    index.build(tmp, opts, ident)
+    eq(before + 2, index.cache_size())
+    vim.fn.delete(b)
+    index.build(tmp, opts, ident)
+    eq(before + 1, index.cache_size())
+    -- another directory's entries are not touched
+    index.build(dir, opts, ident)
+    eq(before + 1, index.cache_size())
+    vim.fn.delete(tmp, "rf")
+    index.build(tmp, opts, ident)
+    eq(before, index.cache_size())
+  end)
 end)
