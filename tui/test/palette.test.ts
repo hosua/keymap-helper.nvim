@@ -1,6 +1,7 @@
 import { afterAll, expect, test } from "bun:test";
+import type { Row } from "opentui-nvim/rows";
 import { DEFAULT_TOKENS } from "opentui-nvim/theme";
-import { applyTokens, C, CATEGORY_COLORS, contrast, legible, modeColor, resetTokens } from "../src/palette.ts";
+import { applyTokens, C, CATEGORY_COLORS, coalesce, contrast, legible, modeColor, resetTokens } from "../src/palette.ts";
 import { priorityOf } from "../src/rows.ts";
 
 // catppuccin (dark), ashes (dark, low contrast) and one_light, as the tokens the core resolves for them.
@@ -97,3 +98,36 @@ test("narrow window legend keeps save, undo and move", () => {
 });
 
 afterAll(resetTokens);
+
+test("coalesce merges neighbours that paint the same cells and drops empty pieces", () => {
+  const row: Row = [
+    { t: "ab", fg: "#111111" },
+    { t: "", fg: "#222222" },
+    { t: "cd", fg: "#111111" },
+    { t: " ", fg: "#111111", bg: "#000000" },
+    { t: "e", fg: "#111111", bg: "#000000", bold: true },
+    { t: "f", fg: "#111111", bg: "#000000", bold: true },
+    { t: "g", fg: "#111111", bg: "#000000", bold: false },
+  ];
+  expect(coalesce(row)).toEqual([
+    { t: "abcd", fg: "#111111" },
+    { t: " ", fg: "#111111", bg: "#000000" },
+    { t: "ef", fg: "#111111", bg: "#000000", bold: true },
+    { t: "g", fg: "#111111", bg: "#000000", bold: false },
+  ]);
+  // the text and the cell count do not change
+  const text = (r: Row) => r.map((g) => g.t).join("");
+  expect(text(coalesce(row))).toBe(text(row));
+});
+
+test("legible hands out rows with no two neighbouring segments of the same look, themed or not", () => {
+  const row = [
+    { t: "x", fg: "#123456" },
+    { t: "y", fg: "#123456" },
+    { t: "z", fg: "#654321", bg: "#101010" },
+  ];
+  expect(legible(row).length).toBe(2);
+  applyTokens(THEMES.catppuccin);
+  expect(legible(row).length).toBe(2);
+  resetTokens();
+});
